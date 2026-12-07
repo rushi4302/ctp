@@ -1,6 +1,10 @@
 from pathlib import Path
+import sys
+from io import BytesIO
+from types import SimpleNamespace
 
 from fastapi import status
+from PIL import Image
 
 from app.services.ai_service import AIService
 
@@ -37,6 +41,127 @@ def test_ai_fallback_empty_inputs():
     res = AIService.analyze_report(text="", image_source=None)
     assert res["suggested_category"] is None
     assert res["primary_source"] == "none"
+
+
+def test_ai_classifier_disagreement_does_not_force_a_category(monkeypatch):
+    monkeypatch.setattr(
+        AIService,
+        "classify_text",
+        lambda _text: {"available": True, "category": "Garbage", "confidence": 0.72, "model": "xlm-roberta"},
+    )
+    monkeypatch.setattr(
+        AIService,
+        "classify_image",
+        lambda _image: {"available": True, "category": "Pothole/Road Damage", "confidence": 0.98, "model": "civic_tflite"},
+    )
+    monkeypatch.setattr(AIService, "detect_objects_yolo", lambda _image: {"available": False, "detections": []})
+    monkeypatch.setattr("app.services.ai_service.settings.yolo_model_path", "/tmp/custom.pt")
+
+    result = AIService.analyze_report("Garbage around bins", b"image")
+
+    assert result["suggested_category"] is None
+    assert result["suggested_confidence"] is None
+    assert result["primary_source"] == "model_disagreement"
+    assert result["confidence_calibrated"] is False
+
+
+def test_ai_agreement_does_not_inflate_uncalibrated_scores(monkeypatch):
+    monkeypatch.setattr(
+        AIService,
+        "classify_text",
+        lambda _text: {"available": True, "category": "Garbage", "confidence": 0.72, "model": "xlm-roberta"},
+    )
+    monkeypatch.setattr(
+        AIService,
+        "classify_image",
+        lambda _image: {"available": True, "category": "Garbage", "confidence": 0.91, "model": "civic_tflite"},
+    )
+    monkeypatch.setattr(AIService, "detect_objects_yolo", lambda _image: {"available": False, "detections": []})
+    monkeypatch.setattr("app.services.ai_service.settings.yolo_model_path", "/tmp/custom.pt")
+
+    result = AIService.analyze_report("Trash on the footpath", b"image")
+
+    assert result["suggested_category"] == "Garbage"
+    assert result["suggested_confidence"] == 0.72
+    assert result["primary_source"] == "multimodal_consensus"
+    assert result["confidence_calibrated"] is False
+
+
+def test_yolo_detection_response_includes_box_coordinates(monkeypatch):
+    image_bytes = BytesIO()
+    Image.new("RGB", (8, 8), color="white").save(image_bytes, format="PNG")
+    box = SimpleNamespace(
+        cls=[0],
+        conf=[0.91],
+        xyxy=[SimpleNamespace(tolist=lambda: [1.0, 2.0, 7.0, 6.0])],
+    )
+    model = lambda _image, **_kwargs: [SimpleNamespace(boxes=[box])]
+    model.names = {0: "pothole", 1: "garbage", 2: "waterlogging", 3: "streetlight"}
+    monkeypatch.setattr(AIService, "_yolo_loaded", True)
+    monkeypatch.setattr(AIService, "_yolo_model", model)
+    monkeypatch.setattr("app.services.ai_service.settings.yolo_model_path", "/tmp/custom.pt")
+
+    result = AIService.detect_objects_yolo(image_bytes.getvalue())
+
+    assert result["available"] is True
+    assert result["model"] == "custom-civic-yolov8"
+    assert result["detections"] == [
+        {"label": "pothole", "confidence": 0.91, "bbox_xyxy": [1.0, 2.0, 7.0, 6.0]}
+    ]
+
+
+def test_yolo_custom_pothole_checkpoint_loads_once(monkeypatch, tmp_path):
+    checkpoint = tmp_path / "best.pt"
+    checkpoint.touch()
+    load_calls = []
+
+    class FakeYOLO:
+        def __init__(self, path):
+            load_calls.append(path)
+            self.names = {0: "pothole"}
+
+    monkeypatch.setitem(sys.modules, "ultralytics", SimpleNamespace(YOLO=FakeYOLO))
+    monkeypatch.setattr(AIService, "_yolo_model", None)
+    monkeypatch.setattr(AIService, "_yolo_loaded", False)
+    monkeypatch.setattr("app.services.ai_service.settings.yolo_model_path", str(checkpoint))
+    monkeypatch.setattr("app.services.ai_service.settings.yolo_class_names", "pothole")
+
+    assert AIService.load_yolo_model() is True
+    assert AIService.load_yolo_model() is True
+    assert len(load_calls) == 1
+
+
+def test_yolo_checkpoint_class_mismatch_is_rejected(monkeypatch, tmp_path):
+    checkpoint = tmp_path / "best.pt"
+    checkpoint.touch()
+
+    class FakeYOLO:
+        def __init__(self, _path):
+            self.names = {0: "pothole", 1: "garbage"}
+
+    monkeypatch.setitem(sys.modules, "ultralytics", SimpleNamespace(YOLO=FakeYOLO))
+    monkeypatch.setattr(AIService, "_yolo_model", None)
+    monkeypatch.setattr(AIService, "_yolo_loaded", False)
+    monkeypatch.setattr("app.services.ai_service.settings.yolo_model_path", str(checkpoint))
+    monkeypatch.setattr("app.services.ai_service.settings.yolo_class_names", "pothole")
+
+    assert AIService.load_yolo_model() is False
+    assert "must be" in AIService._yolo_load_error
+
+
+def test_yolo_no_detections_and_invalid_image_are_reported(monkeypatch):
+    model = lambda _image, **_kwargs: [SimpleNamespace(boxes=[])]
+    model.names = {0: "pothole"}
+    monkeypatch.setattr(AIService, "_yolo_loaded", True)
+    monkeypatch.setattr(AIService, "_yolo_model", model)
+    monkeypatch.setattr("app.services.ai_service.settings.yolo_model_path", "/tmp/custom.pt")
+
+    image_bytes = BytesIO()
+    Image.new("RGB", (8, 8), color="white").save(image_bytes, format="PNG")
+    assert AIService.detect_objects_yolo(image_bytes.getvalue())["detections"] == []
+    invalid = AIService.detect_objects_yolo(b"not an image")
+    assert invalid["available"] is False
+    assert invalid["detections"] == []
 
 
 def test_ai_endpoint(client, citizen_headers):

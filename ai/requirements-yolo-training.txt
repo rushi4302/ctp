@@ -1,0 +1,8 @@
+# Reproduced on macOS arm64 / Python 3.13.1 CPU.
+# torch/torchvision are paired; keep these exact for this experiment.
+torch==2.7.0
+torchvision==0.22.0
+ultralytics==8.3.0
+PyYAML==6.0.2
+Pillow>=10,<12
+opencv-python>=4.8,<4.12

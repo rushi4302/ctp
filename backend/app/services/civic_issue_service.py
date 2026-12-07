@@ -16,6 +16,7 @@ from fastapi import HTTPException, status
 from sqlalchemy.orm import Session, joinedload
 from sqlalchemy import func, or_
 
+from app.core.config import settings
 from app.core.constants import (
     CivicIssueStatus,
     LocationValidationStatus,
@@ -32,6 +33,7 @@ from app.models.report import (
 )
 from app.models.user import User
 from app.services.location_service import LocationService
+from app.services.semantic_duplicate_service import SemanticDuplicateService
 from app.services.ward_service import WardService
 
 logger = logging.getLogger(__name__)
@@ -133,10 +135,49 @@ class CivicIssueService:
             .all()
         )
 
+        # Prefer semantic matching when its local model is explicitly enabled
+        # and available. Category and geographic gates still apply before text
+        # similarity is considered. A low semantic score does not fall through
+        # to proximity-only matching; the legacy matcher is used only if the
+        # optional model cannot run.
+        semantic_candidates = []
+        clean_cat = category.strip().lower()
+        for issue in active_issues:
+            issue_cat = (issue.category or "").strip().lower()
+            issue_ai_cat = (issue.ai_category or "").strip().lower()
+            category_matches = (
+                clean_cat == issue_cat
+                or clean_cat == issue_ai_cat
+                or (issue_cat in clean_cat or clean_cat in issue_cat)
+            )
+            if not category_matches:
+                continue
+            distance = LocationService.haversine_distance_meters(
+                lat, lon, issue.latitude, issue.longitude
+            )
+            if distance <= max_radius_meters:
+                semantic_candidates.append((issue, distance))
+
+        if settings.semantic_duplicate_enabled:
+            similarities = SemanticDuplicateService.similarities(
+                description,
+                [issue.description or "" for issue, _ in semantic_candidates],
+            )
+            if similarities is not None:
+                qualified = [
+                    (similarity, distance, issue)
+                    for (issue, distance), similarity in zip(
+                        semantic_candidates, similarities
+                    )
+                    if similarity >= settings.semantic_duplicate_similarity_threshold
+                ]
+                if not qualified:
+                    return None
+                # Semantic evidence ranks first; distance resolves close ties.
+                return max(qualified, key=lambda item: (item[0], -item[1]))[2]
+
         best_match: Optional[CivicIssue] = None
         min_distance = float("inf")
-
-        clean_cat = category.strip().lower()
 
         for issue in active_issues:
             # Category match or compatibility

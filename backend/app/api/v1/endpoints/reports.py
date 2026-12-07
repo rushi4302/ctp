@@ -213,8 +213,8 @@ async def analyze_report_ai(
     current_user: User = Depends(get_current_user),
 ):
     """
-    Provides real-time AI category recommendation for text description and/or image.
-    Uses trained XLM-RoBERTa for text and civic_model.tflite for image.
+    Provides advisory category analysis for text and/or image. Optional model
+    failures do not prevent the complaint workflow from continuing.
     """
     content_type = request.headers.get("content-type", "")
     text: Optional[str] = None

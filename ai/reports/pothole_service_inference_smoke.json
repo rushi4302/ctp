@@ -1,0 +1,72 @@
+{
+  "checkpoint": "/Users/vishwajeetsuwrudheshpadole/Desktop/ctp/ai/models/civic_yolov8n_pothole/best.pt",
+  "class_names": {
+    "0": "pothole"
+  },
+  "loaded_once": true,
+  "source_test_examples": [
+    {
+      "image": "potholes101_png.rf.309b91efea427e06a5740c15a8cffb4f.jpg",
+      "detections": [
+        {
+          "label": "pothole",
+          "confidence": 0.8021,
+          "bbox_xyxy": [
+            190.8,
+            348.57,
+            293.35,
+            391.82
+          ]
+        }
+      ]
+    },
+    {
+      "image": "potholes102_png.rf.b566ad74037724de05abbf55d8c7d12c.jpg",
+      "detections": [
+        {
+          "label": "pothole",
+          "confidence": 0.9515,
+          "bbox_xyxy": [
+            266.41,
+            192.66,
+            541.96,
+            511.89
+          ]
+        },
+        {
+          "label": "pothole",
+          "confidence": 0.4001,
+          "bbox_xyxy": [
+            0.0,
+            166.15,
+            240.94,
+            486.41
+          ]
+        }
+      ]
+    }
+  ],
+  "blank_white_image_result": {
+    "available": true,
+    "detections": [
+      {
+        "label": "pothole",
+        "confidence": 0.3245,
+        "bbox_xyxy": [
+          7.22,
+          148.2,
+          640.0,
+          640.0
+        ]
+      }
+    ],
+    "model": "custom-civic-yolov8"
+  },
+  "invalid_image_result": {
+    "available": false,
+    "error": "cannot identify image file <_io.BytesIO object at 0x126db3f60>",
+    "detections": [],
+    "model": "custom-civic-yolov8"
+  },
+  "note": "Real AIService load and inference using the custom checkpoint. Smoke inputs are from an already viewed test split and are functional checks only. Solid-color negatives produced false-positive pothole boxes; no-detection behavior is therefore only verified by a mocked unit test."
+}

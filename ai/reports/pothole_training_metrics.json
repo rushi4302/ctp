@@ -1,0 +1,149 @@
+{
+  "weights": "/private/tmp/ctp-yolo-runs/civic-yolov8n/weights/best.pt",
+  "dataset_yaml": "/Users/vishwajeetsuwrudheshpadole/Desktop/ctp/ai/datasets/civic_yolo_pothole/data.yaml",
+  "test_precision": 0.6609372251310932,
+  "test_recall": 0.6062487979394514,
+  "test_map50": 0.6644117655991569,
+  "test_map50_95": 0.3746676313778111,
+  "per_class": {
+    "pothole": {
+      "precision": 0.6609372251310932,
+      "recall": 0.6062487979394514,
+      "map50": 0.6644117655991569,
+      "map50_95": 0.3746676313778111
+    }
+  },
+  "test_speed_ms_per_image": {
+    "preprocess": 2.2301104531359317,
+    "inference": 205.11249286025318,
+    "loss": 0.00011031307391266325,
+    "postprocess": 0.973381213287809
+  },
+  "single_image_predict_latency_ms": {
+    "warmup_runs": 5,
+    "measured_runs": 30,
+    "median": 72.62233347864822,
+    "p95": 74.95695794932544
+  },
+  "training_duration_sec": 2761.245560499956,
+  "test_evaluation_duration_sec": 15.478001999959815,
+  "runtime_environment": {
+    "python": "3.13.1",
+    "platform": "macOS-15.5-arm64-arm-64bit-Mach-O",
+    "processor": "arm",
+    "torch": "2.7.0",
+    "ultralytics": "8.3.0"
+  },
+  "confusion_matrix": "/private/tmp/ctp-yolo-runs/civic-yolov8n-test/confusion_matrix.png",
+  "test_error_examples": [
+    {
+      "image": "potholes101_png.rf.309b91efea427e06a5740c15a8cffb4f.jpg",
+      "false_positives": 0,
+      "missed_ground_truth_boxes": 1
+    },
+    {
+      "image": "potholes102_png.rf.b566ad74037724de05abbf55d8c7d12c.jpg",
+      "false_positives": 1,
+      "missed_ground_truth_boxes": 0
+    },
+    {
+      "image": "potholes108_png.rf.6965acab7bb240c98c473295222e2f2f.jpg",
+      "false_positives": 9,
+      "missed_ground_truth_boxes": 1
+    },
+    {
+      "image": "potholes110_png.rf.bdbcb8dba3574e50944b38ce4adc8016.jpg",
+      "false_positives": 1,
+      "missed_ground_truth_boxes": 0
+    },
+    {
+      "image": "potholes111_png.rf.db73abd914268b15f2579773e5a896db.jpg",
+      "false_positives": 1,
+      "missed_ground_truth_boxes": 0
+    },
+    {
+      "image": "potholes112_png.rf.55a2ec53726302b3c5fc947f97420420.jpg",
+      "false_positives": 3,
+      "missed_ground_truth_boxes": 0
+    },
+    {
+      "image": "potholes121_png.rf.757850c87a1196ea3c149c496387b324.jpg",
+      "false_positives": 1,
+      "missed_ground_truth_boxes": 10
+    },
+    {
+      "image": "potholes135_png.rf.2811df6155bacf58570e0de0fac99e0b.jpg",
+      "false_positives": 0,
+      "missed_ground_truth_boxes": 1
+    },
+    {
+      "image": "potholes13_png.rf.f53c8df7990546b4fc0b57a098428d56.jpg",
+      "false_positives": 1,
+      "missed_ground_truth_boxes": 1
+    },
+    {
+      "image": "potholes161_png.rf.b86a08e8d837aa302834cb509d5259f5.jpg",
+      "false_positives": 2,
+      "missed_ground_truth_boxes": 2
+    },
+    {
+      "image": "potholes168_png.rf.25508999944a905c53dd112f4a63cb62.jpg",
+      "false_positives": 6,
+      "missed_ground_truth_boxes": 2
+    },
+    {
+      "image": "potholes171_png.rf.669bfcaedb63d841d81dfebe880a0d50.jpg",
+      "false_positives": 2,
+      "missed_ground_truth_boxes": 2
+    },
+    {
+      "image": "potholes180_png.rf.57f2af81b1bb0ef282c26e202e30592e.jpg",
+      "false_positives": 1,
+      "missed_ground_truth_boxes": 0
+    },
+    {
+      "image": "potholes189_png.rf.7d982ddb1a959c1e4e8cb9f0a0055198.jpg",
+      "false_positives": 0,
+      "missed_ground_truth_boxes": 1
+    },
+    {
+      "image": "potholes202_png.rf.8e85657573a77de9145d974e5550bf64.jpg",
+      "false_positives": 5,
+      "missed_ground_truth_boxes": 3
+    },
+    {
+      "image": "potholes247_png.rf.8bd90233a4e726b14a2f5505aa205703.jpg",
+      "false_positives": 1,
+      "missed_ground_truth_boxes": 0
+    },
+    {
+      "image": "potholes276_png.rf.8fc2380093fecc3b5c301c284504835f.jpg",
+      "false_positives": 1,
+      "missed_ground_truth_boxes": 0
+    },
+    {
+      "image": "potholes277_png.rf.2e140f15dcfb3545a9ff91d8beaea925.jpg",
+      "false_positives": 3,
+      "missed_ground_truth_boxes": 7
+    },
+    {
+      "image": "potholes312_png.rf.3501c39d3ae0b6370874b11977afb807.jpg",
+      "false_positives": 1,
+      "missed_ground_truth_boxes": 0
+    },
+    {
+      "image": "potholes314_png.rf.83b69ffa8878974fb77c6e5cef929f24.jpg",
+      "false_positives": 2,
+      "missed_ground_truth_boxes": 3
+    }
+  ],
+  "training": {
+    "epochs_requested": 15,
+    "image_size": 640,
+    "batch_size": 4,
+    "device": "cpu",
+    "seed": 42,
+    "deterministic": true
+  },
+  "note": "Exploratory metrics computed on the supplied source test split. A prior one-epoch smoke run also evaluated this split, so it is not an untouched independent estimate. Dataset source groups are unavailable, so capture-group leakage cannot be excluded."
+}

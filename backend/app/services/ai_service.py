@@ -123,8 +123,20 @@ class AIService:
             return cls._yolo_model is not None
 
         cls._yolo_loaded = True
-        yolo_file = cls._find_asset_path("ai/yolov8n.pt")
-        if not yolo_file:
+        if settings.yolo_model_path.strip():
+            configured_path = Path(settings.yolo_model_path).expanduser()
+            candidates = (
+                [configured_path]
+                if configured_path.is_absolute()
+                else [configured_path, Path(__file__).resolve().parents[3] / configured_path]
+            )
+            yolo_file = next(
+                (candidate.resolve() for candidate in candidates if candidate.is_file()),
+                None,
+            )
+        else:
+            yolo_file = cls._find_asset_path("ai/yolov8n.pt")
+        if not yolo_file or not yolo_file.is_file():
             cls._yolo_load_error = "yolov8n.pt model not found."
             logger.warning(cls._yolo_load_error)
             return False
@@ -133,7 +145,26 @@ class AIService:
             from ultralytics import YOLO
 
             cls._yolo_model = YOLO(str(yolo_file))
-            logger.info("Pretrained YOLOv8n model loaded successfully.")
+            if settings.yolo_model_path.strip():
+                model_names = cls._yolo_model.names
+                model_names = (
+                    {int(key): str(value).strip().lower() for key, value in model_names.items()}
+                    if isinstance(model_names, dict)
+                    else dict(enumerate(str(value).strip().lower() for value in model_names))
+                )
+                configured_names = [
+                    name.strip().lower()
+                    for name in settings.yolo_class_names.split(",")
+                    if name.strip()
+                ]
+                if not configured_names:
+                    raise ValueError("YOLO_CLASS_NAMES must declare at least one class name")
+                expected_names = dict(enumerate(configured_names))
+                if model_names != expected_names:
+                    raise ValueError(
+                        f"Custom YOLO model class names must be {expected_names}; found {model_names}"
+                    )
+            logger.info("YOLO model loaded from %s.", yolo_file)
             return True
         except Exception as e:
             cls._yolo_load_error = f"Failed to load YOLO model: {e}"
@@ -266,7 +297,7 @@ class AIService:
     @classmethod
     def detect_objects_yolo(cls, image_source: str | bytes) -> Dict[str, Any]:
         """
-        Runs pretrained YOLOv8n object detection for supplementary environment cues.
+        Runs optional YOLO detection; generic weights are not civic predictions.
         """
         if not cls.load_yolo_model():
             return {
@@ -288,15 +319,22 @@ class AIService:
                 for box in r.boxes:
                     cls_id = int(box.cls[0])
                     conf = float(box.conf[0])
+                    coordinates = [float(value) for value in box.xyxy[0].tolist()]
                     detections.append({
                         "label": cls._yolo_model.names.get(cls_id, f"class_{cls_id}"),
                         "confidence": round(conf, 4),
+                        "bbox_xyxy": [round(value, 2) for value in coordinates],
                     })
 
+            model_name = (
+                "custom-civic-yolov8"
+                if settings.yolo_model_path.strip()
+                else "yolov8n-pretrained-generic"
+            )
             return {
                 "available": True,
                 "detections": detections,
-                "model": "yolov8n-pretrained",
+                "model": model_name,
             }
         except Exception as e:
             logger.error(f"Error during YOLO detection: {e}")
@@ -304,7 +342,7 @@ class AIService:
                 "available": False,
                 "error": str(e),
                 "detections": [],
-                "model": "yolov8n-pretrained",
+                "model": "custom-civic-yolov8" if settings.yolo_model_path.strip() else "yolov8n-pretrained-generic",
             }
 
     @classmethod
@@ -314,55 +352,56 @@ class AIService:
         image_source: Optional[str | bytes] = None,
     ) -> Dict[str, Any]:
         """
-        Multimodal analysis:
-        1. Classifies complaint text with XLM-RoBERTa.
-        2. Classifies complaint image with civic TFLite.
-        3. Fuses predictions into a suggested category and confidence score.
+        Text and image classifiers provide advisory categories. YOLO object
+        detections are returned separately and never treated as categories.
+        Classifier disagreements are surfaced as uncertain.
         """
         text_result = cls.classify_text(text) if text else None
         image_result = cls.classify_image(image_source) if image_source else None
+        object_result = None
+        if image_source and settings.yolo_model_path.strip():
+            object_result = cls.detect_objects_yolo(image_source)
+        elif image_source:
+            object_result = {
+                "available": False,
+                "error": "Custom civic YOLO weights are not configured.",
+                "detections": [],
+                "model": "custom-civic-yolov8",
+            }
 
         suggested_category: Optional[str] = None
         suggested_confidence: Optional[float] = None
         primary_source = "none"
 
-        # Prioritize NLP if text is available with high confidence, otherwise image model
-        if text_result and text_result.get("available") and text_result.get("category"):
-            suggested_category = text_result["category"]
-            suggested_confidence = text_result["confidence"]
-            primary_source = "nlp"
-
-            # Cross-validate if image result also exists
-            if (
-                image_result
-                and image_result.get("available")
-                and image_result.get("category")
-            ):
-                if image_result["category"] == suggested_category:
-                    # Boost confidence when text and image agree
-                    suggested_confidence = min(
-                        round(suggested_confidence * 1.05, 4),
-                        0.99,
-                    )
-                    primary_source = "multimodal_consensus"
-                elif (
-                    image_result["confidence"] is not None
-                    and text_result["confidence"] is not None
-                    and image_result["confidence"] > text_result["confidence"] + 0.25
-                ):
-                    # Image model is significantly more confident
-                    suggested_category = image_result["category"]
-                    suggested_confidence = image_result["confidence"]
-                    primary_source = "image"
-        elif image_result and image_result.get("available") and image_result.get("category"):
-            suggested_category = image_result["category"]
-            suggested_confidence = image_result["confidence"]
-            primary_source = "image"
+        predictions = [
+            result
+            for result in (text_result, image_result)
+            if result and result.get("available") and result.get("category")
+        ]
+        if len(predictions) == 1:
+            suggested_category = predictions[0]["category"]
+            suggested_confidence = predictions[0].get("confidence")
+            primary_source = "nlp" if predictions[0] is text_result else "image"
+        elif len(predictions) == 2:
+            if predictions[0]["category"] == predictions[1]["category"]:
+                suggested_category = predictions[0]["category"]
+                confidences = [
+                    result.get("confidence")
+                    for result in predictions
+                    if isinstance(result.get("confidence"), (int, float))
+                ]
+                # Scores are uncalibrated; use the lower value without a boost.
+                suggested_confidence = min(confidences) if confidences else None
+                primary_source = "multimodal_consensus"
+            else:
+                primary_source = "model_disagreement"
 
         return {
             "suggested_category": suggested_category,
             "suggested_confidence": suggested_confidence,
             "primary_source": primary_source,
+            "confidence_calibrated": False,
             "text_analysis": text_result,
             "image_analysis": image_result,
+            "object_detection_analysis": object_result,
         }

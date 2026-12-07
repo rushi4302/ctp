@@ -1,0 +1,11 @@
+# Data files are intentionally not included in Git. Populate ai/datasets/civic_yolo
+# only with reviewed, license-cleared annotations and leakage-safe splits.
+path: ../datasets/civic_yolo
+train: images/train
+val: images/val
+test: images/test
+names:
+  0: pothole
+  1: garbage
+  2: waterlogging
+  3: streetlight

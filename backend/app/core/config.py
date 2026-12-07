@@ -55,6 +55,14 @@ class Settings(BaseSettings):
 
     # AI
     ai_model_path: str = ""
+    yolo_model_path: str = ""
+    # Must match the custom checkpoint's ordered names; can be `pothole` for
+    # the locally trained single-class milestone or the four civic classes.
+    yolo_class_names: str = "pothole,garbage,waterlogging,streetlight"
+    semantic_duplicate_enabled: bool = False
+    semantic_duplicate_model_path: str = ""
+    # Provisional until calibrated against a separately labelled development set.
+    semantic_duplicate_similarity_threshold: float = Field(default=0.86, ge=0.0, le=1.0)
 
     @field_validator("debug", mode="before")
     @classmethod

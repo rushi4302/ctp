@@ -626,13 +626,26 @@ class _CreateReportScreenState extends ConsumerState<CreateReportScreen> {
   Widget _buildAiResult(Map<String, dynamic> result) {
     final category = result['suggested_category'] as String?;
     final confidence = (result['suggested_confidence'] as num?)?.toDouble();
+    final confidenceCalibrated = result['confidence_calibrated'] == true;
+    final detectionResult = result['object_detection_analysis'];
+    final detections = detectionResult is Map && detectionResult['available'] == true
+        ? (detectionResult['detections'] as List? ?? const [])
+        : const [];
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(14),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(category == null ? 'No AI prediction available' : 'AI prediction: $category', style: const TextStyle(fontWeight: FontWeight.bold)),
-          if (confidence != null) Text('Model confidence ${(confidence * 100).toStringAsFixed(1)}% (not model accuracy).'),
+          if (confidence != null && confidenceCalibrated) Text('Model confidence ${(confidence * 100).toStringAsFixed(1)}% (not model accuracy).')
+          else if (confidence != null) const Text('The model score has not been calibrated against independent test data.'),
           const Text('This is an unverified suggestion; review the category before submitting.'),
+          if (detections.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            const Text('Detected visual evidence (review manually):', style: TextStyle(fontWeight: FontWeight.w600)),
+            for (final detection in detections.take(5))
+              if (detection is Map)
+                Text('${detection['label'] ?? 'Object'} · ${(((detection['confidence'] as num?)?.toDouble() ?? 0) * 100).toStringAsFixed(1)}%'),
+          ],
           if (category != null)
             Align(
               alignment: Alignment.centerRight,

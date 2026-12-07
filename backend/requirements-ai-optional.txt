@@ -1,0 +1,5 @@
+# Optional local AI features; install only when these capabilities are needed.
+# Model files are not downloaded by the backend and must be installed separately.
+PyYAML>=6,<7
+sentence-transformers>=3.0,<6
+ultralytics>=8.2,<9

@@ -137,5 +137,7 @@ class AIAnalysisResponse(BaseModel):
     suggested_category: Optional[str] = None
     suggested_confidence: Optional[float] = None
     primary_source: str
+    confidence_calibrated: bool = False
     text_analysis: Optional[dict] = None
     image_analysis: Optional[dict] = None
+    object_detection_analysis: Optional[dict] = None
