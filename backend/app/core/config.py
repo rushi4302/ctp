@@ -9,6 +9,7 @@ class Settings(BaseSettings):
     app_name: str
     app_version: str
     debug: bool = False
+    app_env: str = "development"
 
     # Database
     database_url: str
@@ -77,9 +78,23 @@ class Settings(BaseSettings):
 
     @field_validator("database_url")
     @classmethod
-    def force_test_database(cls, value: str) -> str:
-        """Hard-scope every backend/Alembic connection to the disposable test DB."""
+    def select_database_for_environment(cls, value: str, info) -> str:
+        """Pin development to civic_db_test; permit only a separate production DB."""
         url = make_url(value)
+        app_env = str(info.data.get("app_env", "development")).strip().lower()
+        if app_env == "production":
+            if not url.host or not url.database:
+                raise ValueError("Production DATABASE_URL must identify a remote database")
+            if url.host.lower() in {"localhost", "127.0.0.1", "::1"}:
+                raise ValueError("Production DATABASE_URL must not use a loopback database host")
+            if url.database.lower() in {"civic_db", "civic_db_test"}:
+                raise ValueError("Production DATABASE_URL cannot target civic_db or civic_db_test")
+            query = dict(url.query)
+            query["sslmode"] = "require"
+            return url.set(
+                drivername="postgresql+psycopg",
+                query=query,
+            ).render_as_string(hide_password=False)
         if not url.password:
             raise ValueError("DATABASE_URL must include a password for civic_user")
         return url.set(

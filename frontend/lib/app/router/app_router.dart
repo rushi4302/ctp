@@ -15,10 +15,21 @@ import '../../features/post/screens/create_report_screen.dart';
 import '../../features/transparency/screens/public_transparency_dashboard_screen.dart';
 import '../../features/public/screens/landing_screen.dart';
 
+Future<String?> _readRoutingValue(Future<String?> Function() read) async {
+  try {
+    final value = read();
+    return kIsWeb ? await value.timeout(const Duration(seconds: 3)) : await value;
+  } catch (_) {
+    // Storage can be unavailable in a browser context. Keep public routes
+    // renderable and let protected routes fall back to the sign-in screen.
+    return null;
+  }
+}
+
 final appRouter = GoRouter(
   initialLocation: kIsWeb ? '/' : '/home',
   redirect: (context, state) async {
-    final token = await TokenStorage.getToken();
+    final token = await _readRoutingValue(TokenStorage.getToken);
     final isAuth = token != null && token.isNotEmpty;
     final isLoggingIn = state.matchedLocation == '/login' ||
         state.matchedLocation == '/admin-login' ||
@@ -32,7 +43,7 @@ final appRouter = GoRouter(
       return '/login';
     }
 
-    final role = isAuth ? await TokenStorage.getUserRole() : null;
+    final role = isAuth ? await _readRoutingValue(TokenStorage.getUserRole) : null;
     if (isAuth && state.matchedLocation == '/') {
       return role == 'municipality' || role == 'admin' ? '/municipality' : '/home';
     }
@@ -42,7 +53,7 @@ final appRouter = GoRouter(
     }
 
     if (isAuth && isLoggingIn) {
-      final role = await TokenStorage.getUserRole();
+      final role = await _readRoutingValue(TokenStorage.getUserRole);
       if (role == 'municipality' || role == 'admin') {
         return '/municipality';
       }

@@ -42,11 +42,11 @@ class ReportService:
         exif_lat = None
         exif_lon = None
         exif_timestamp = None
-        image_path_for_ai = None
+        image_for_ai = None
 
         if image_file and image_file.filename:
             uploaded_media_data = await StorageService.save_upload(image_file)
-            image_path_for_ai = uploaded_media_data["file_path"]
+            image_for_ai = uploaded_media_data["content_bytes"]
 
             # Extract EXIF metadata
             exif_result = ExifService.extract_exif(uploaded_media_data["content_bytes"])
@@ -67,7 +67,7 @@ class ReportService:
         # AI Multimodal Analysis
         ai_result = AIService.analyze_report(
             text=f"{data.title}. {data.description}",
-            image_source=image_path_for_ai,
+            image_source=image_for_ai,
         )
 
         ai_category = ai_result.get("suggested_category")
@@ -88,6 +88,7 @@ class ReportService:
             title=report_title,
             description=data.description.strip(),
             category=final_category,
+            training_data_consent=data.training_data_consent,
             status=ReportStatus.SUBMITTED.value,
             severity=(data.severity.value if data.severity else ReportSeverity.MEDIUM.value),
             latitude=data.latitude,

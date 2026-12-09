@@ -54,6 +54,7 @@ class ReportCreate(BaseModel):
     title: Optional[str] = Field(None, max_length=150)
     description: str = Field(..., min_length=5, max_length=2000)
     category: Optional[str] = Field(None, max_length=100)
+    training_data_consent: bool = False
     severity: Optional[ReportSeverity] = ReportSeverity.MEDIUM
     latitude: float = Field(..., ge=-90.0, le=90.0)
     longitude: float = Field(..., ge=-180.0, le=180.0)
@@ -141,3 +142,4 @@ class AIAnalysisResponse(BaseModel):
     text_analysis: Optional[dict] = None
     image_analysis: Optional[dict] = None
     object_detection_analysis: Optional[dict] = None
+    processing_time_ms: Optional[float] = None

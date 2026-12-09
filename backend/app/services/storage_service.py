@@ -1,11 +1,41 @@
 import os
 import re
 import uuid
+import asyncio
+import base64
 from pathlib import Path
 from fastapi import HTTPException, UploadFile, status
 
 from app.core.config import settings
 from app.validators.image_validator import validate_image_content, validate_image_file
+
+
+def _cloudinary_configured() -> bool:
+    return all((
+        settings.cloudinary_cloud_name.strip(),
+        settings.cloudinary_api_key.strip(),
+        settings.cloudinary_api_secret.strip(),
+    ))
+
+
+def _upload_to_cloudinary(data_uri: str, public_id: str) -> dict:
+    import cloudinary
+    from cloudinary.uploader import upload
+
+    cloudinary.config(
+        cloud_name=settings.cloudinary_cloud_name,
+        api_key=settings.cloudinary_api_key,
+        api_secret=settings.cloudinary_api_secret,
+        secure=True,
+    )
+    return upload(
+        data_uri,
+        public_id=public_id,
+        folder="civic-reports",
+        resource_type="image",
+        overwrite=False,
+        unique_filename=False,
+    )
 
 
 class StorageService:
@@ -54,6 +84,48 @@ class StorageService:
         _, ext = os.path.splitext(original_sanitized.lower())
         unique_filename = f"{uuid.uuid4().hex}{ext}"
 
+        cloudinary_values_present = any((
+            settings.cloudinary_cloud_name.strip(),
+            settings.cloudinary_api_key.strip(),
+            settings.cloudinary_api_secret.strip(),
+        ))
+        if cloudinary_values_present and not _cloudinary_configured():
+            raise HTTPException(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                detail="Remote media storage is partially configured.",
+            )
+
+        if _cloudinary_configured():
+            try:
+                mime_type = file.content_type or "application/octet-stream"
+                encoded = base64.b64encode(content).decode("ascii")
+                uploaded = await asyncio.to_thread(
+                    _upload_to_cloudinary,
+                    f"data:{mime_type};base64,{encoded}",
+                    Path(unique_filename).stem,
+                )
+                public_id = str(uploaded["public_id"])
+                return {
+                    "file_url": uploaded["secure_url"],
+                    "file_name": f"cloudinary:{public_id}",
+                    "original_filename": original_sanitized,
+                    "file_path": "",
+                    "file_type": file.content_type or f"image/{ext.lstrip('.')}",
+                    "file_size": int(uploaded.get("bytes", len(content))),
+                    "content_bytes": content,
+                }
+            except Exception as exc:
+                raise HTTPException(
+                    status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                    detail="Remote image storage is unavailable.",
+                ) from exc
+
+        if settings.app_env.strip().lower() == "production":
+            raise HTTPException(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                detail="Production image storage is not configured.",
+            )
+
         upload_dir = cls.get_upload_path()
         target_path = (upload_dir / unique_filename).resolve()
 
@@ -91,6 +163,23 @@ class StorageService:
 
     @classmethod
     def delete_file(cls, filename: str) -> bool:
+        if filename.startswith("cloudinary:"):
+            if not _cloudinary_configured():
+                return False
+            try:
+                import cloudinary
+                from cloudinary.uploader import destroy
+
+                cloudinary.config(
+                    cloud_name=settings.cloudinary_cloud_name,
+                    api_key=settings.cloudinary_api_key,
+                    api_secret=settings.cloudinary_api_secret,
+                    secure=True,
+                )
+                result = destroy(filename.removeprefix("cloudinary:"), resource_type="image")
+                return result.get("result") == "ok"
+            except Exception:
+                return False
         upload_dir = cls.get_upload_path()
         target_path = (upload_dir / filename).resolve()
         if str(target_path).startswith(str(upload_dir)) and target_path.exists():

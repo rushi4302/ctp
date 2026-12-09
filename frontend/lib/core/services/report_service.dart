@@ -103,6 +103,7 @@ class ReportService {
     String? state,
     String? postalCode,
     String? ward,
+    bool trainingDataConsent = false,
     String? imagePath,
     Uint8List? imageBytes,
     String? imageName,
@@ -120,6 +121,7 @@ class ReportService {
         'severity': severity,
         'latitude': latitude.toString(),
         'longitude': longitude.toString(),
+        'training_data_consent': trainingDataConsent.toString(),
       };
 
       if (locationAccuracy != null) {

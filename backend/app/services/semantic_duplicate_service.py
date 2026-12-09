@@ -21,6 +21,27 @@ class SemanticDuplicateService:
     _lock = RLock()
 
     @classmethod
+    def model_status(cls) -> dict:
+        """Report a loaded local encoder, without downloading model files."""
+        model_name = "intfloat/multilingual-e5-small"
+        if not settings.semantic_duplicate_enabled:
+            return {
+                "available": False,
+                "model": model_name,
+                "model_version": None,
+                "status": "disabled",
+                "error": "Semantic duplicate matching is disabled.",
+            }
+        available = cls._load_model() is not None
+        return {
+            "available": available,
+            "model": model_name,
+            "model_version": None,
+            "status": "available" if available else "unavailable",
+            "error": cls._load_error,
+        }
+
+    @classmethod
     def _model_directory(cls) -> Optional[Path]:
         configured = settings.semantic_duplicate_model_path.strip()
         if configured:
@@ -73,11 +94,13 @@ class SemanticDuplicateService:
         stored issue descriptions (passages). Embeddings are normalized, so a
         dot product is cosine similarity.
         """
-        model = cls._load_model()
-        if model is None:
+        if not isinstance(query, str) or not query.strip():
             return None
         if not passages:
             return []
+        model = cls._load_model()
+        if model is None:
+            return None
         try:
             texts = [f"query: {query.strip()}"] + [
                 f"passage: {passage.strip()}" for passage in passages

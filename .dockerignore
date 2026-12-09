@@ -1,0 +1,9 @@
+**
+!backend/
+!backend/requirements.txt
+!backend/Dockerfile
+!backend/alembic.ini
+!backend/app/
+!backend/app/**
+!backend/migrations/
+!backend/migrations/**

@@ -113,3 +113,31 @@ def test_missing_local_embedding_asset_does_not_trigger_a_download(monkeypatch, 
 
     assert SemanticDuplicateService.similarities("street light is broken", ["lamp is not working"]) is None
     assert SemanticDuplicateService._model is None
+
+
+def test_invalid_or_empty_text_does_not_load_embedding_model(monkeypatch):
+    monkeypatch.setattr(
+        SemanticDuplicateService,
+        "_load_model",
+        lambda: (_ for _ in ()).throw(AssertionError("model should not load")),
+    )
+
+    assert SemanticDuplicateService.similarities("  ", ["A pothole near the bridge"]) is None
+    assert SemanticDuplicateService.similarities(None, ["A pothole near the bridge"]) is None
+    assert SemanticDuplicateService.similarities("A pothole", []) == []
+
+
+def test_model_status_requires_enabled_and_loaded_local_weights(monkeypatch, tmp_path):
+    monkeypatch.setattr(settings, "semantic_duplicate_enabled", False)
+    disabled = SemanticDuplicateService.model_status()
+    assert disabled["available"] is False
+    assert disabled["status"] == "disabled"
+
+    monkeypatch.setattr(settings, "semantic_duplicate_enabled", True)
+    monkeypatch.setattr(settings, "semantic_duplicate_model_path", str(tmp_path / "missing"))
+    monkeypatch.setattr(SemanticDuplicateService, "_model", None)
+    monkeypatch.setattr(SemanticDuplicateService, "_load_attempted", False)
+    unavailable = SemanticDuplicateService.model_status()
+    assert unavailable["available"] is False
+    assert unavailable["status"] == "unavailable"
+    assert "not found" in unavailable["error"]

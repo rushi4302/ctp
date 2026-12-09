@@ -1,4 +1,9 @@
 from datetime import datetime
+import csv
+import hashlib
+import hmac
+import io
+import re
 from typing import Any, List, Optional
 from fastapi import (
     APIRouter,
@@ -7,16 +12,19 @@ from fastapi import (
     Form,
     HTTPException,
     Request,
+    Response,
     UploadFile,
     status,
 )
 from sqlalchemy.orm import Session
 
 from app.core.constants import ReportSeverity, ReportStatus
+from app.core.config import settings
 from app.core.roles import UserRole
 from app.dependencies.auth import get_current_user, get_optional_current_user
 from app.dependencies.database import get_db
 from app.dependencies.roles import require_roles
+from app.models.report import Report
 from app.models.user import User
 from app.schemas.report import (
     AIAnalysisResponse,
@@ -55,6 +63,10 @@ async def create_report(
         title = form.get("title")
         description = form.get("description")
         category = form.get("category")
+        consent_raw = str(form.get("training_data_consent", "false")).strip().lower()
+        if consent_raw not in {"true", "false", "1", "0", "yes", "no"}:
+            raise HTTPException(status_code=422, detail="Invalid training consent value.")
+        training_data_consent = consent_raw in {"true", "1", "yes"}
         severity_val = form.get("severity") or ReportSeverity.MEDIUM.value
         latitude_str = form.get("latitude")
         longitude_str = form.get("longitude")
@@ -110,6 +122,7 @@ async def create_report(
             title=str(title),
             description=str(description),
             category=str(category) if category else None,
+            training_data_consent=training_data_consent,
             severity=severity,
             latitude=latitude,
             longitude=longitude,
@@ -203,6 +216,76 @@ def get_reports(
         lat=lat,
         lon=lon,
         radius_km=radius_km,
+    )
+
+
+_EMAIL_RE = re.compile(r"\b[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}\b")
+_PHONE_RE = re.compile(r"(?<!\w)(?:\+?\d[\d\s().-]{7,}\d)(?!\w)")
+_URL_RE = re.compile(r"\bhttps?://\S+", re.IGNORECASE)
+
+
+def _redact_training_text(value: Optional[str]) -> str:
+    text = value or ""
+    text = _EMAIL_RE.sub("[REDACTED_EMAIL]", text)
+    text = _PHONE_RE.sub("[REDACTED_PHONE]", text)
+    text = _URL_RE.sub("[REDACTED_URL]", text)
+    # Prevent spreadsheet formula execution when an administrator opens the CSV.
+    if text.lstrip().startswith(("=", "+", "-", "@")):
+        text = "'" + text
+    return text
+
+
+@router.get("/training-export", response_class=Response)
+def export_consented_training_examples(
+    db: Session = Depends(get_db),
+    _admin: User = Depends(require_roles([UserRole.ADMIN])),
+):
+    """Export only opted-in, non-demo examples with identity/location minimization.
+
+    Exported labels are advisory/selected labels, never ground truth. Images stay
+    in the application media store and require separate human review/curation.
+    """
+    reports = (
+        db.query(Report)
+        .filter(
+            Report.training_data_consent.is_(True),
+            ~Report.title.ilike("[SYNTHETIC DEMO%"),
+        )
+        .order_by(Report.created_at.asc())
+        .all()
+    )
+    output = io.StringIO(newline="")
+    writer = csv.DictWriter(
+        output,
+        fieldnames=[
+            "group_key", "title", "description", "selected_category", "ai_category",
+            "ai_confidence", "status", "locality", "created_at", "media_present",
+            "label_status", "manual_review_required",
+        ],
+    )
+    writer.writeheader()
+    secret = settings.jwt_secret_key.encode("utf-8")
+    for report in reports:
+        grouping_value = str(report.civic_issue_id or report.id).encode("utf-8")
+        group_key = hmac.new(secret, grouping_value, hashlib.sha256).hexdigest()[:20]
+        writer.writerow({
+            "group_key": group_key,
+            "title": _redact_training_text(report.title),
+            "description": _redact_training_text(report.description),
+            "selected_category": report.category,
+            "ai_category": report.ai_category or "",
+            "ai_confidence": report.ai_confidence if report.ai_confidence is not None else "",
+            "status": report.status,
+            "locality": _redact_training_text(report.locality),
+            "created_at": report.created_at.isoformat() if report.created_at else "",
+            "media_present": bool(report.media),
+            "label_status": "unverified",
+            "manual_review_required": "true",
+        })
+    return Response(
+        content=output.getvalue(),
+        media_type="text/csv; charset=utf-8",
+        headers={"Content-Disposition": 'attachment; filename="consented-training-examples.csv"'},
     )
 
 

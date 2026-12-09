@@ -49,6 +49,7 @@ class _HomeDashboardScreenState extends ConsumerState<HomeDashboardScreen> {
     final reportState = ref.watch(reportListProvider);
     final authState = ref.watch(authProvider);
     final user = authState.user;
+    final isCompact = MediaQuery.sizeOf(context).width < 760;
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -57,10 +58,33 @@ class _HomeDashboardScreenState extends ConsumerState<HomeDashboardScreen> {
           'Civic Intelligence',
           style: TextStyle(fontWeight: FontWeight.bold),
         ),
-        backgroundColor: AppColors.primary,
-        foregroundColor: Colors.white,
-        elevation: 0,
-        actions: [
+        actions: isCompact
+            ? [
+                PopupMenuButton<String>(
+                  tooltip: 'More options',
+                  onSelected: (value) async {
+                    switch (value) {
+                      case 'profile':
+                        context.push('/profile');
+                        break;
+                      case 'admin':
+                        context.push('/municipality');
+                        break;
+                      case 'signout':
+                        await ref.read(authProvider.notifier).logout();
+                        if (context.mounted) context.go('/login');
+                        break;
+                    }
+                  },
+                  itemBuilder: (context) => [
+                    const PopupMenuItem(value: 'profile', child: ListTile(leading: Icon(Icons.person_outline), title: Text('Profile'), contentPadding: EdgeInsets.zero)),
+                    if (user != null && user.isMunicipality)
+                      const PopupMenuItem(value: 'admin', child: ListTile(leading: Icon(Icons.admin_panel_settings_outlined), title: Text('Municipal dashboard'), contentPadding: EdgeInsets.zero)),
+                    const PopupMenuItem(value: 'signout', child: ListTile(leading: Icon(Icons.logout), title: Text('Sign out'), contentPadding: EdgeInsets.zero)),
+                  ],
+                ),
+              ]
+            : [
           IconButton(
             icon: const Icon(Icons.account_circle_outlined),
             tooltip: 'Profile',
@@ -105,22 +129,22 @@ class _HomeDashboardScreenState extends ConsumerState<HomeDashboardScreen> {
             Container(
               width: double.infinity,
               padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
-              color: AppColors.primary,
+              decoration: const BoxDecoration(color: Color(0xFFEAF3F2)),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
                     'Welcome, ${user?.fullName ?? "Citizen"}',
                     style: const TextStyle(
-                      color: Colors.white,
+                      color: AppColors.textPrimary,
                       fontSize: 18,
                       fontWeight: FontWeight.bold,
                     ),
                   ),
                   const SizedBox(height: 4),
                   const Text(
-                    'Report neighborhood issues for fast municipal resolution.',
-                    style: TextStyle(color: Colors.white70, fontSize: 13),
+                    'Report local issues and follow each recorded update.',
+                    style: TextStyle(color: AppColors.textSecondary, fontSize: 13),
                   ),
                 ],
               ),
@@ -146,6 +170,26 @@ class _HomeDashboardScreenState extends ConsumerState<HomeDashboardScreen> {
                   fillColor: Colors.white,
                   border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
                 ),
+              ),
+            ),
+
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 12, 20, 2),
+              child: Row(
+                children: [
+                  const Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('Community reports', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
+                        SizedBox(height: 3),
+                        Text('Browse issues and follow recorded updates', style: TextStyle(fontSize: 13, color: AppColors.textSecondary)),
+                      ],
+                    ),
+                  ),
+                  if (reportState.isLoading && reportState.reports.isNotEmpty)
+                    const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)),
+                ],
               ),
             ),
 
@@ -184,7 +228,7 @@ class _HomeDashboardScreenState extends ConsumerState<HomeDashboardScreen> {
               ),
             ),
             SizedBox(
-              height: 44,
+              height: 52,
               child: ListView(
                 scrollDirection: Axis.horizontal,
                 padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -201,6 +245,16 @@ class _HomeDashboardScreenState extends ConsumerState<HomeDashboardScreen> {
                       child: FilterChip(
                         label: Text(entry.$1),
                         selected: reportState.selectedStatus == entry.$2,
+                        labelStyle: TextStyle(
+                          color: reportState.selectedStatus == entry.$2
+                              ? AppColors.primaryDark
+                              : AppColors.textPrimary,
+                          fontSize: 12,
+                          fontWeight: reportState.selectedStatus == entry.$2
+                              ? FontWeight.w600
+                              : FontWeight.w500,
+                        ),
+                        selectedColor: AppColors.primary.withOpacity(0.15),
                         onSelected: (_) => ref.read(reportListProvider.notifier).filterStatus(entry.$2),
                       ),
                     ),
@@ -246,6 +300,32 @@ class _HomeDashboardScreenState extends ConsumerState<HomeDashboardScreen> {
           ],
         ),
       ),
+      bottomNavigationBar: isCompact
+          ? NavigationBar(
+              selectedIndex: 0,
+              onDestinationSelected: (index) {
+                switch (index) {
+                  case 0:
+                    break;
+                  case 1:
+                    context.push('/map');
+                    break;
+                  case 2:
+                    context.push('/my-reports');
+                    break;
+                  case 3:
+                    context.push('/transparency');
+                    break;
+                }
+              },
+              destinations: const [
+                NavigationDestination(icon: Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home), label: 'Home'),
+                NavigationDestination(icon: Icon(Icons.map_outlined), label: 'Map'),
+                NavigationDestination(icon: Icon(Icons.assignment_outlined), label: 'My reports'),
+                NavigationDestination(icon: Icon(Icons.query_stats_outlined), label: 'Public data'),
+              ],
+            )
+          : null,
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => context.push('/create-report'),
         backgroundColor: AppColors.primary,
@@ -267,13 +347,13 @@ class _ReportCard extends ConsumerWidget {
 
     return Card(
       margin: const EdgeInsets.only(bottom: 16),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-      elevation: 1.5,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      elevation: 0,
       child: InkWell(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(16),
         onTap: () => context.push('/reports/${report.id}'),
         child: Padding(
-          padding: const EdgeInsets.all(14.0),
+          padding: const EdgeInsets.all(16),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [

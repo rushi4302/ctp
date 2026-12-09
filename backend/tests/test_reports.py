@@ -181,6 +181,54 @@ def test_get_report_detail_and_status_logs(client, citizen_headers):
     assert data["status_logs"][0]["new_status"] == "SUBMITTED"
 
 
+def test_training_export_requires_admin_and_only_includes_consented_non_synthetic_data(
+    client, citizen_headers, admin_headers
+):
+    base = {
+        "description": "Pothole near market; contact test.person@example.com or call +91 98765 43210",
+        "category": "Pothole/Road Damage",
+        "latitude": 18.52,
+        "longitude": 73.85,
+        "locality": "Wagholi",
+        "training_data_consent": True,
+    }
+    created = client.post(
+        "/api/v1/reports",
+        json={**base, "title": "Road damage by market"},
+        headers=citizen_headers,
+    )
+    assert created.status_code == status.HTTP_201_CREATED
+
+    no_consent = client.post(
+        "/api/v1/reports",
+        json={**base, "title": "Another issue", "training_data_consent": False},
+        headers=citizen_headers,
+    )
+    synthetic = client.post(
+        "/api/v1/reports",
+        json={**base, "title": "[SYNTHETIC DEMO TEST] Never export"},
+        headers=citizen_headers,
+    )
+    assert no_consent.status_code == status.HTTP_201_CREATED
+    assert synthetic.status_code == status.HTTP_201_CREATED
+
+    forbidden = client.get("/api/v1/reports/training-export", headers=citizen_headers)
+    assert forbidden.status_code == status.HTTP_403_FORBIDDEN
+
+    exported = client.get("/api/v1/reports/training-export", headers=admin_headers)
+    assert exported.status_code == status.HTTP_200_OK
+    body = exported.text
+    assert "Road damage by market" in body
+    assert "[REDACTED_EMAIL]" in body
+    assert "[REDACTED_PHONE]" in body
+    assert "manual_review_required" in body
+    assert "unverified" in body
+    assert "Wagholi" in body
+    assert "Another issue" not in body
+    assert "SYNTHETIC DEMO" not in body
+    assert "18.52" not in body and "73.85" not in body
+
+
 def test_update_report_by_citizen(client, citizen_headers):
     create_res = client.post(
         "/api/v1/reports",

@@ -2,6 +2,7 @@ import io
 import pytest
 from fastapi import HTTPException, UploadFile, status
 
+from app.core.config import settings
 from app.services.storage_service import StorageService
 from app.validators.image_validator import validate_image_file
 
@@ -67,3 +68,19 @@ def test_sanitize_filename_prevents_traversal():
     sanitized = StorageService.sanitize_filename(dangerous)
     assert ".." not in sanitized
     assert "/" not in sanitized
+
+
+@pytest.mark.asyncio
+async def test_production_upload_refuses_ephemeral_local_storage(sample_image_bytes, monkeypatch):
+    monkeypatch.setattr(settings, "app_env", "production")
+    monkeypatch.setattr(settings, "cloudinary_cloud_name", "")
+    monkeypatch.setattr(settings, "cloudinary_api_key", "")
+    monkeypatch.setattr(settings, "cloudinary_api_secret", "")
+    upload = UploadFile(
+        filename="test_photo.jpg",
+        file=io.BytesIO(sample_image_bytes),
+        headers={"content-type": "image/jpeg"},
+    )
+    with pytest.raises(HTTPException) as exc_info:
+        await StorageService.save_upload(upload)
+    assert exc_info.value.status_code == status.HTTP_503_SERVICE_UNAVAILABLE

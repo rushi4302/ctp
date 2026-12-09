@@ -35,6 +35,7 @@ class _CreateReportScreenState extends ConsumerState<CreateReportScreen> {
   bool _isResolvingLocation = false;
   bool _isSelectingPhoto = false;
   bool _isAnalyzing = false;
+  bool _trainingDataConsent = false;
   String? _selectedCategory;
   Map<String, dynamic>? _aiAnalysis;
 
@@ -257,6 +258,7 @@ class _CreateReportScreenState extends ConsumerState<CreateReportScreen> {
         postalCode: _civicLocation!.postalCode,
         imageBytes: _capturedImageBytes,
         imageName: _capturedFile?.name ?? 'captured_issue.jpg',
+        trainingDataConsent: _trainingDataConsent,
       );
 
       // Refresh global feed
@@ -291,9 +293,6 @@ class _CreateReportScreenState extends ConsumerState<CreateReportScreen> {
       backgroundColor: AppColors.background,
       appBar: AppBar(
         title: const Text('Report Civic Issue'),
-        backgroundColor: AppColors.primary,
-        foregroundColor: Colors.white,
-        elevation: 0,
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(20.0),
@@ -350,6 +349,21 @@ class _CreateReportScreenState extends ConsumerState<CreateReportScreen> {
               ),
               if (_aiAnalysis != null) _buildAiResult(_aiAnalysis!),
               const SizedBox(height: 16),
+
+              CheckboxListTile(
+                contentPadding: EdgeInsets.zero,
+                value: _trainingDataConsent,
+                onChanged: (value) => setState(() => _trainingDataConsent = value ?? false),
+                controlAffinity: ListTileControlAffinity.leading,
+                title: const Text('Optional: allow de-identified use for AI improvement'),
+                subtitle: const Text(
+                  'If you agree, report text and AI predictions may be included in an admin-only export. '
+                  'Photos are not included in this export. '
+                  'Examples remain unverified and must be reviewed and labelled before training. '
+                  'Your choice does not affect complaint handling.',
+                ),
+              ),
+              const SizedBox(height: 12),
 
               // 4. Submit Button
               _buildSubmitButton(),
@@ -627,6 +641,17 @@ class _CreateReportScreenState extends ConsumerState<CreateReportScreen> {
     final category = result['suggested_category'] as String?;
     final confidence = (result['suggested_confidence'] as num?)?.toDouble();
     final confidenceCalibrated = result['confidence_calibrated'] == true;
+    final processingTimeMs = (result['processing_time_ms'] as num?)?.toDouble();
+    final analysisKeys = [
+      'text_analysis',
+      'image_analysis',
+      'object_detection_analysis',
+    ];
+    final hasUnavailableCheck = analysisKeys.any((key) {
+      final check = result[key];
+      return check is Map &&
+          (check['available'] == false || check['status'] == 'unavailable');
+    });
     final detectionResult = result['object_detection_analysis'];
     final detections = detectionResult is Map && detectionResult['available'] == true
         ? (detectionResult['detections'] as List? ?? const [])
@@ -636,6 +661,10 @@ class _CreateReportScreenState extends ConsumerState<CreateReportScreen> {
         padding: const EdgeInsets.all(14),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(category == null ? 'No AI prediction available' : 'AI prediction: $category', style: const TextStyle(fontWeight: FontWeight.bold)),
+          if (processingTimeMs != null)
+            Text('AI model processing time: ${processingTimeMs.toStringAsFixed(1)} ms.'),
+          if (hasUnavailableCheck)
+            const Text('Some AI checks could not run. Review the complaint details and category manually.'),
           if (confidence != null && confidenceCalibrated) Text('Model confidence ${(confidence * 100).toStringAsFixed(1)}% (not model accuracy).')
           else if (confidence != null) const Text('The model score has not been calibrated against independent test data.'),
           const Text('This is an unverified suggestion; review the category before submitting.'),

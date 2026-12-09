@@ -1,6 +1,7 @@
 import io
 import logging
 import os
+import time
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
@@ -216,11 +217,20 @@ class AIService:
                 prediction_idx,
                 str(prediction_idx),
             )
+            class_predictions = [
+                {
+                    "category": cls._nlp_model.config.id2label.get(index, str(index)),
+                    "score": round(float(score.item()), 4),
+                }
+                for index, score in enumerate(probabilities)
+            ]
+            class_predictions.sort(key=lambda item: item["score"], reverse=True)
 
             return {
                 "available": True,
                 "category": predicted_label,
                 "confidence": round(confidence, 4),
+                "class_predictions": class_predictions,
                 "model": "xlm-roberta",
             }
         except Exception as e:
@@ -276,12 +286,30 @@ class AIService:
                 raw_label.lower(),
                 raw_label.capitalize(),
             )
+            class_predictions = []
+            for index, score in enumerate(output.tolist()):
+                label = (
+                    cls._tflite_labels[index]
+                    if index < len(cls._tflite_labels)
+                    else f"class_{index}"
+                )
+                class_predictions.append(
+                    {
+                        "category": TFLITE_LABEL_MAPPING.get(
+                            label.lower(), label.capitalize()
+                        ),
+                        "raw_label": label,
+                        "score": round(float(score), 4),
+                    }
+                )
+            class_predictions.sort(key=lambda item: item["score"], reverse=True)
 
             return {
                 "available": True,
                 "category": standard_category,
                 "raw_label": raw_label,
                 "confidence": round(raw_confidence, 4),
+                "class_predictions": class_predictions,
                 "model": "civic_tflite",
             }
         except Exception as e:
@@ -321,6 +349,7 @@ class AIService:
                     conf = float(box.conf[0])
                     coordinates = [float(value) for value in box.xyxy[0].tolist()]
                     detections.append({
+                        "class_id": cls_id,
                         "label": cls._yolo_model.names.get(cls_id, f"class_{cls_id}"),
                         "confidence": round(conf, 4),
                         "bbox_xyxy": [round(value, 2) for value in coordinates],
@@ -356,17 +385,30 @@ class AIService:
         detections are returned separately and never treated as categories.
         Classifier disagreements are surfaced as uncertain.
         """
-        text_result = cls.classify_text(text) if text else None
-        image_result = cls.classify_image(image_source) if image_source else None
+        started_at = time.perf_counter()
+        text_result = (
+            cls._measure_model_call(cls.classify_text, text) if text else None
+        )
+        image_result = (
+            cls._measure_model_call(cls.classify_image, image_source)
+            if image_source
+            else None
+        )
         object_result = None
         if image_source and settings.yolo_model_path.strip():
-            object_result = cls.detect_objects_yolo(image_source)
+            object_result = cls._measure_model_call(
+                cls.detect_objects_yolo, image_source
+            )
         elif image_source:
             object_result = {
                 "available": False,
                 "error": "Custom civic YOLO weights are not configured.",
                 "detections": [],
                 "model": "custom-civic-yolov8",
+                "model_name": "custom-civic-yolov8",
+                "model_version": None,
+                "status": "unavailable",
+                "processing_time_ms": 0.0,
             }
 
         suggested_category: Optional[str] = None
@@ -404,4 +446,42 @@ class AIService:
             "text_analysis": text_result,
             "image_analysis": image_result,
             "object_detection_analysis": object_result,
+            "processing_time_ms": round(
+                (time.perf_counter() - started_at) * 1000.0, 3
+            ),
         }
+
+    @staticmethod
+    def _measure_model_call(call, *args, **kwargs) -> Dict[str, Any]:
+        """Add backward-compatible model status and measured call time metadata."""
+        started_at = time.perf_counter()
+        call_name = getattr(call, "__name__", "unknown")
+        model_names = {
+            "classify_text": "xlm-roberta",
+            "classify_image": "civic_tflite",
+            "detect_objects_yolo": "custom-civic-yolov8",
+        }
+        try:
+            # Keep one invocation per model and isolate unexpected inference
+            # errors so another available modality can still return a result.
+            result = call(*args, **kwargs)
+            result = dict(result)
+        except Exception as exc:
+            logger.exception("AI model call %s failed", call_name)
+            result = {
+                "available": False,
+                "error": f"Model inference failed: {exc}",
+                "category": None,
+                "confidence": None,
+                "model": model_names.get(call_name, call_name),
+            }
+        elapsed_ms = round((time.perf_counter() - started_at) * 1000.0, 3)
+        result.setdefault("model_name", result.get("model"))
+        # Most bundled artifacts do not include a semantic version. Keep this
+        # explicitly null instead of guessing one from a directory name.
+        result.setdefault("model_version", None)
+        result.setdefault(
+            "status", "available" if result.get("available") else "unavailable"
+        )
+        result["processing_time_ms"] = elapsed_ms
+        return result

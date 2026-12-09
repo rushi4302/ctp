@@ -1,6 +1,7 @@
 from fastapi import FastAPI
 from fastapi import Depends, HTTPException
 from sqlalchemy import text
+from sqlalchemy.engine import make_url
 
 from app.api.router import router
 from app.core.config import settings
@@ -47,6 +48,10 @@ def health():
             database_name = connection.execute(text("SELECT current_database()")).scalar_one()
     except Exception as exc:
         raise HTTPException(status_code=503, detail="Database unavailable") from exc
-    if database_name != "civic_db_test":
+    if settings.app_env.strip().lower() == "production":
+        expected_database = make_url(settings.database_url).database
+        if database_name != expected_database or database_name in {"civic_db", "civic_db_test"}:
+            raise HTTPException(status_code=503, detail="Backend database safety check failed")
+    elif database_name != "civic_db_test":
         raise HTTPException(status_code=503, detail="Backend database safety check failed")
     return {"status": "ok", "database": database_name}
