@@ -12,14 +12,15 @@
 **Submission date:** [Submission date]
 **Repository branch inspected:** `ai-completion`
 **Technical inspection date:** 7 December 2026
+**AI evaluation addendum:** 10 December 2026
 
 > Replace bracketed institutional and student details before submission. The screenshot pages below are placeholders; insert genuine screenshots captured from the running project and label the build/date. No screenshots are fabricated or embedded in this report.
 
 ## Abstract
 
-The AI Civic Intelligence & Transparency Platform is an existing Flutter and FastAPI application for citizen civic-issue reporting, administrative issue handling, and public transparency. It stores citizen reports and their media, associates reports with unique civic issues, tracks status history, and exposes aggregate statistics and a project-defined Civic Health Score. Its AI layer currently includes a runnable TensorFlow Lite image classifier, an existing deterministic duplicate/related-issue matcher, and optional scaffolding for YOLOv8 detection, XLM-RoBERTa text classification, and multilingual semantic duplicate matching.
+The AI Civic Intelligence & Transparency Platform is an existing Flutter and FastAPI application for citizen civic-issue reporting, administrative issue handling, and public transparency. It stores citizen reports and their media, associates reports with unique civic issues, tracks status history, and exposes aggregate statistics and a project-defined Civic Health Score. Its AI layer includes a runnable TensorFlow Lite image classifier, a deterministic duplicate/related-issue matcher, optional YOLOv8 detection, and a locally fine-tuned XLM-RoBERTa text classifier trained only on generated synthetic text. Multilingual semantic duplicate matching remains optional and disabled by default.
 
-This report distinguishes implemented application behavior from model evaluation. The bundled TFLite model produced outputs for six sample images, which have no ground-truth labels and support no accuracy estimate. A user-provided pothole-only Roboflow dataset was validated and used to train a custom YOLOv8n checkpoint for 15 epochs. Its source-test results are exploratory because that split was viewed during an earlier smoke run; the checkpoint also produced false positives on blank images. No four-class YOLO, trained XLM-RoBERTa model, or real multilingual embedding evaluation is available. Backend tests passed against isolated in-memory SQLite fixtures; no PostgreSQL records were read or changed. Metrics and limitations are based on recorded commands and measurements only.
+This report distinguishes implemented application behavior from model evaluation. The bundled TFLite model produced outputs for six sample images, which have no ground-truth labels and support no accuracy estimate. A user-provided pothole-only Roboflow dataset was validated and used to train a custom YOLOv8n checkpoint for 15 epochs. Its source-test results are exploratory because that split was viewed during an earlier smoke run; the checkpoint also produced false positives on blank images. No four-class YOLO or real-world NLP evaluation exists. A seven-class XLM-RoBERTa checkpoint was trained on 2,450 generated synthetic texts and achieved 1.000 held-out synthetic metrics; this does not estimate genuine complaint performance. Backend tests passed against isolated in-memory SQLite fixtures; no PostgreSQL records were read or changed. Metrics and limitations are based on recorded commands and measurements only.
 
 ## 1. Introduction
 
@@ -85,10 +86,11 @@ Definitions: **Implemented** means functionality exists in source; **Tested** me
 | TFLite image classification | Implemented; functional inference tested | Six bundled JPEGs yielded output; no labeled ground truth and no accuracy evaluation. |
 | Rule-based duplicate/related matching | Implemented; behavior tested | Category/location/Jaccard policy tested in issue API fixtures; no independent quality evaluation. |
 | YOLOv8 pothole detection | Partially implemented; real inference tested | A 15-epoch one-class model loaded through `AIService` and returned detections; source-test metrics are exploratory, and a blank image caused a false positive. Local ignored checkpoint: `ai/models/civic_yolov8n_pothole/best.pt`. |
-| XLM-RoBERTa civic text classification | Partially implemented | Loader/inference code exists, but expected `ai/model/civic_nlp_model/` is absent. Missing-model fallback is tested; real inference is not. |
-| Semantic multilingual duplicate matching | Partially implemented | Optional local Sentence Transformers integration exists and is disabled by default. No local E5 model/dependency; tests use stub embeddings only. |
+| XLM-RoBERTa civic text classification | Implemented and functionally tested on synthetic examples; real-world quality unverified | Local fine-tuned checkpoint at `ai/models/civic_nlp_xlm_roberta_v1/`; 2,450 generated synthetic texts. Held-out synthetic metrics are 1.0000, not a real-world estimate; model weights are ignored by Git. |
+| Semantic multilingual duplicate matching | Implemented but disabled by default; quality unverified | Local E5 inference and Unicode-aware rule fallback exist. E5 threshold remains provisional; no independently labeled duplicate-pair set supports quality metrics. |
 | Pothole source-test evaluation | Partially evaluated; exploratory | Metrics measured on 67 images/209 boxes but the split was viewed by an earlier smoke run and source groups are unavailable; not an independent estimate. |
 | YOLO four-class model | Planned | Only pothole labels exist locally. Garbage, waterlogging and streetlight data are not acquired/verified for this task. |
+| Multimodal fusion | Implemented; functionally tested | Dedicated categorical fusion handles text-only, image-only, available model pairs, disagreement, and unavailable models. Raw scores are not averaged or calibrated; fusion quality is not evaluated on paired labeled examples. |
 | Flutter analysis/tests | Tested | `flutter analyze`: no issues; `flutter test`: all 13 passed after allowing writes to Flutter's SDK cache. |
 
 ## 4. AI components
@@ -103,17 +105,29 @@ The real inference smoke test covered six repository JPEGs. No label manifest es
 
 The integration can load a checkpoint via `YOLO_MODEL_PATH`; configured custom weights are validated against the ordered names in `YOLO_CLASS_NAMES`, then return labels, scores, and bounding boxes. The current checkpoint's sole mapping is `0 pothole`; the four-class taxonomy remains a future target. Complaint analysis invokes detection only when a custom path is configured; detections remain separate from category suggestions. Missing custom weights are surfaced as unavailable.
 
-The checked-in `ai/yolov8n.pt` is generic YOLOv8n initialization, not a civic-trained detector. It was fine-tuned on the separate one-class Roboflow pothole export. The resulting local ignored checkpoint is `ai/models/civic_yolov8n_pothole/best.pt`; the exact training config and raw result JSON/CSV are under `ai/reports/`. `YOLO_CLASS_NAMES=pothole` is required with this checkpoint. The actual AI service class loaded and invoked the model using a minimal injected settings object; the FastAPI route was not run with this model because the backend environment lacks optional Torch/Ultralytics dependencies. A blank white image returned a false-positive pothole box. The 15-epoch source-test metrics are exploratory because the split was already viewed during the smoke run. This is not a four-class detector or deployment-ready model. See `ai/reports/pothole_training_results.md`.
+The checked-in `ai/yolov8n.pt` is generic YOLOv8n initialization, not a civic-trained detector. The earlier one-class Roboflow pothole experiment and later limited two-class pothole + broad garbage/litter experiment have separate local ignored checkpoints at `ai/models/civic_yolov8n_pothole/best.pt` and `ai/models/civic_yolov8n_multiclass/best.pt`. Configure each matching class list (`pothole` versus `pothole,garbage`). The actual FastAPI AI analysis route was run through `TestClient` with the two-class model configured and returned HTTP 200 with two garbage detections; no database write was involved. The original pothole smoke included a blank-image false positive. Both training/evaluation datasets have test-split or source-group limitations, so their results are exploratory. Neither checkpoint contains waterlogging or streetlight classes, and neither is deployment-ready. See `ai/reports/pothole_training_results.md`.
 
 ### 4.3 XLM-RoBERTa text classification
 
-The backend loader expects a local model/tokenizer at `ai/model/civic_nlp_model/` and uses Transformers/PyTorch. The directory and dependencies are absent. The NLP training notebook refers to `dataset/complaints.csv`, which was not found. Runtime failure reports the classifier as unavailable instead of presenting a fabricated result. No real NLP inference or precision/recall/F1/confusion matrix is available.
+**10 December 2026 update:** the backend now loads the local checkpoint
+`ai/models/civic_nlp_xlm_roberta_v1/` through `AIService.classify_text`.
+Training used the existing local XLM-R base weights and 2,450 generated
+synthetic English/Hindi/Hinglish texts across seven civic labels (1,953 train,
+245 validation, 252 test). The held-out synthetic test produced accuracy,
+macro precision, macro recall, macro-F1 and weighted-F1 of 1.0000, with 36
+examples per class. This perfect result reflects generated template
+separability and is not evidence of real complaint classification quality.
+No independent human-labeled evaluation data is available. Raw softmax scores
+are not calibrated. Training configuration, per-class metrics, confusion
+matrix, file hashes and local latency measurements are in
+`ai/reports/civic_nlp_synthetic_v1_evaluation.json`; detailed caveats are in
+`docs/black-book-ai/AI_MODEL_EVALUATION_REPORT.md`.
 
 ### 4.4 Duplicate issue detection
 
 The baseline rule matcher searches active issues, checks compatible stored categories and a default 75 m radius, and computes token-set Jaccard similarity (threshold 0.20 by default). The baseline can also link by category and very close proximity (≤30 m). This is an explainable implemented rule, but no independent labeled set measures its false positives or false negatives.
 
-The optional semantic matcher uses local `intfloat/multilingual-e5-small` embeddings when explicitly enabled. It retains category and geographic gates and falls back to the baseline if semantic inference is unavailable. The local model snapshot and `sentence-transformers` package were absent. The configured threshold 0.86 is provisional, not measured. Semantic tests use controlled stubs and verify decision policy only; they do not validate the real embedding model.
+The optional semantic matcher uses local `intfloat/multilingual-e5-small` embeddings when explicitly enabled. It retains category and geographic gates and falls back to the baseline if semantic inference is unavailable. As of 9 December 2026, the model snapshot is present in the Git-ignored `ai/models/multilingual-e5-small/` folder and real inference has been smoke-tested. The configured threshold 0.86 remains provisional and is not calibrated. Semantic tests use controlled stubs to verify decision policy; they do not establish real matching quality.
 
 ## 5. Dataset readiness and licensing
 
@@ -155,51 +169,32 @@ Environment: macOS 15.5, arm64, Python 3.12.15, LiteRT XNNPACK CPU delegate. Tim
 
 ### 6.3 YOLO, NLP, duplicate evaluation
 
-Exploratory pothole YOLO precision, recall, mAP@50, mAP@50–95 and a confusion matrix were measured on the supplied 67-image source test split; the earlier smoke evaluation viewed that split, so it is not an independent estimate. No metrics exist for the other three planned classes. NLP precision/recall/F1/confusion matrix require a trained model and held-out labeled texts. Duplicate precision/recall/F1, false-positive rate and false-negative examples require labeled pairs independent of examples used to tune thresholds. No such text or pair evaluation is reported.
+Exploratory pothole YOLO precision, recall, mAP@50, mAP@50–95 and a confusion matrix were measured on the supplied 67-image source test split; the earlier smoke evaluation viewed that split, so it is not an independent estimate. No metrics exist for the other three planned classes. The XLM-R experiment has measured precision/recall/F1 and a confusion matrix only on generated synthetic texts; these are not real-world estimates and an independent human-labeled dataset remains necessary. Duplicate precision/recall/F1, false-positive rate and false-negative examples require labeled pairs independent of examples used to tune thresholds. No such pair evaluation is reported.
 
-## 7. Results
+### Table 6.6 — Current AI component results and evidence (10 December 2026)
 
-### 7.1 TFLite functional inference (not accuracy)
+The table distinguishes functional execution from model quality. Synthetic
+text scores and previously viewed YOLO source-test scores are explicitly not
+independent real-world estimates. “Unavailable” means no suitable labeled,
+independent evaluation set was available.
 
-| Input | Observed output | Output score | One-call timing |
-|---|---|---:|---:|
-| `sample.jpg` | Flood → Drainage Problem | 0.9811 | 91.34 ms (first call, includes setup) |
-| `sample2.jpg` | pothole → Pothole/Road Damage | 1.0000 | 11.63 ms |
-| `sample3.jpg` | pothole → Pothole/Road Damage | 1.0000 | 9.94 ms |
-| `sample4.jpg` | Flood → Drainage Problem | 0.5207 | 9.31 ms |
-| `trash.jpg` | Homeless_people → Other | 0.8314 | 9.44 ms |
-| `trash2.jpg` | Flood → Drainage Problem | 0.5811 | 8.93 ms |
-
-All six valid files returned an inference response. One malformed-byte input returned unavailable with no category/confidence. These are functional outcomes only; filenames are not labels and these outputs are not a confusion matrix or measured correct/incorrect count.
-
-### 7.2 Other model results
-
-| Component | Result |
-|---|---|
-| YOLOv8 pothole-only | Trained 15 epochs and real AIService inference passed. Source-test P=0.6609, R=0.6062, mAP50=0.6644, mAP50-95=0.3747 on 67 images/209 boxes; exploratory only due prior test-split viewing. Five warmups + 30 repeated local `YOLO.predict` calls: median 72.62 ms, p95 74.96 ms (not API/app latency). Blank white input produced a false positive. No multi-class claims. |
-| XLM-RoBERTa | Local model absent; only unavailable path verified. No NLP evaluation. |
-| Semantic duplicate model | E5 files/dependency absent; stubs verify policy only. No semantic model evaluation. |
-| Rule duplicate baseline | Backend fixture behavior tests pass; no real-world quality metrics. |
-
-### Actual model evaluation artifacts
-
-![Pothole-only YOLOv8n source-test confusion matrix](../research-paper/figures/pothole_test_confusion_matrix.png)
-
-*Figure. Exploratory test-split confusion matrix; prior smoke evaluation and missing capture groups limit interpretation.*
-
-![Pothole detector example with duplicate false-positive boxes](../research-paper/figures/pothole_error_false_positives.jpg)
-
-*Figure. Actual model render from a CC BY 4.0 dataset image; the test matcher recorded 9 false positives and 1 missed ground-truth box for this image.*
-
-![Pothole detector example with missed ground-truth boxes](../research-paper/figures/pothole_error_missed_boxes.jpg)
-
-*Figure. Actual model render from another CC BY 4.0 dataset image; matching recorded 1 false positive and 10 missed ground-truth boxes. The renders show predictions, not ground-truth boxes.*
-
-### 7.3 Application test results
-
-| Test/check | Result | Scope |
+| Component | Current implementation and verified result | Evaluation status / limitation |
 |---|---|---|
-| Backend `pytest -q` | 89 passed, 6 warnings (9.69 s, 7 December 2026) | In-memory SQLite; no PostgreSQL connectivity claim. |
+| XLM-RoBERTa text classifier | Local seven-class checkpoint; actual inference and authenticated analysis route tested. Synthetic held-out set: accuracy and macro P/R/F1 = 1.0000 (252 texts). | Synthetic only, no genuine civic-text quality estimate; no independently sourced licensed multilingual corpus verified. |
+| YOLOv8n pothole detector | Custom one-class checkpoint; exploratory source-test P 0.6609, R 0.6062, mAP@0.5 0.6644, mAP@0.5:0.95 0.3747 (67 images, 209 boxes). | Source split previously viewed; source groups absent. Not independent. Blank-image false positive observed. |
+| YOLOv8n multiclass detector | Separate two-class pothole + broad litter checkpoint; combined P 0.5340, R 0.3878, mAP@0.5 0.4144, mAP@0.5:0.95 0.2201 (157 images, 369 boxes); real service inference smoke passed. | Exploratory only; prior pothole split exposure and unverified pLitterStreet parent-folder capture groups. Garbage recall 0.2063. No waterlogging or streetlight class. |
+| TFLite image classifier | Existing four-output model returned responses on six bundled images; malformed input returned unavailable. | Functional smoke only, not accuracy evaluation; no ground-truth labels. Suppresses the non-civic `Homeless_people` prediction from user-facing category evidence. |
+| Multilingual E5 semantic similarity | Local multilingual embedding inference passed; optional matching path and fallback policy tests pass. | Three illustrative cosine values only; no labeled independent civic pair set. Threshold 0.86 remains provisional; feature disabled by default. |
+| Rule-based duplicate matcher | Existing category, geographic and text-overlap fallback remains implemented; regression fixtures include duplicate and nonduplicate behavior. | Functional tests only; no labeled benchmark or precision/recall/F1. |
+| Multimodal fusion | Dedicated `MultimodalFusionService` is integrated with `AIService`; tests cover text-only, image-only, all available pairs/all-model agreement, YOLO-only evidence, disagreement, unavailable models, and empty input. Citizen-selected category remains authoritative. | Functional contract tests only. No paired real labeled multimodal set; no comparison across all seven combinations or claim of improved accuracy. Scores are not averaged/calibrated. |
+
+Latest full backend verification on 10 December 2026:
+`PYTHONPATH=backend ./ctp_env/bin/python -m pytest backend/tests -q` —
+**117 passed, 6 warnings, 21.41 s**. Tests use isolated SQLite fixtures; no
+PostgreSQL database was connected to or modified in this run. See
+`docs/black-book-ai/AI_MODEL_EVALUATION_REPORT.md` for methods and the limits
+on each metric. The detailed public-data screening and acquisition blockers
+are recorded in `ai/reports/model_expansion_dataset_audit.md`.
 | `git diff --check` | Passed | Whitespace/conflict-marker check at report generation time. |
 | Flutter `analyze` and `test` | Passed | `flutter analyze`: no issues; `flutter test`: 13 passed. SDK cache access was permitted for these checks. |
 | YOLO data preflight | Passed | 665 images/labels, 1,739 pothole boxes; no exact or pHash candidates <=4; source groups unverified. |
@@ -242,7 +237,8 @@ PYTHONPATH=. ../ctp_env/bin/python -m uvicorn app.main:app --reload --host 127.0
 curl http://127.0.0.1:8000/health
 ```
 
-The health endpoint queries the database and returns its current database name, requiring `civic_db_test`. This report did not execute it. The `.env.example` contains placeholders, not working credentials. The pothole checkpoint is a local ignored file and is not included in source control; use `YOLO_MODEL_PATH=ai/models/civic_yolov8n_pothole/best.pt` and `YOLO_CLASS_NAMES=pothole` in the backend process environment to load it. XLM-R and E5 model assets remain unavailable.
+The health endpoint queries the database and returns its current database name, requiring `civic_db_test`. This report did not execute it. The `.env.example` contains placeholders, not working credentials. The pothole checkpoint is a local ignored file and is not included in source control; use `YOLO_MODEL_PATH=ai/models/civic_yolov8n_pothole/best.pt` and `YOLO_CLASS_NAMES=pothole` in the backend process environment to load it. The XLM-R and E5 snapshots are local, Git-ignored assets and are not included
+in source control; provision them locally and follow the model setup notes.
 
 ### 9.2 Flutter checks
 
@@ -277,7 +273,7 @@ No paid subscription was used or required. Public source links, licensing limita
 2. Assemble licensed garbage, waterlogging and streetlight-fault image data. Resolve class-definition gaps; audit per-image TACO rights. Build source-group-safe splits and keep a fresh independent test set untouched.
 3. Improve the pothole detector using reviewed development data; only report independent estimates after evaluating once on a new held-out test cohort. Build a multi-class model only after all class annotations and licenses are verified.
 4. Obtain a licensed, relevant multilingual complaint text corpus before fine-tuning XLM-R. Evaluate with a separate holdout and confusion matrix.
-5. Download E5 weights locally only if desired. Create human-labeled duplicate/nonduplicate pairs, calibrate on development data, freeze threshold, then evaluate once on held-out pairs. Continue the rule-based fallback until results justify enabling semantic matching.
+5. The local multilingual E5 model is available but not enabled by default. Create human-labeled duplicate/nonduplicate pairs, calibrate on development data, freeze the threshold, then evaluate once on held-out pairs. Continue the rule-based fallback until results justify enabling semantic matching.
 6. Run integrated API+database and physical-device/browser tests after configuring local `civic_db_test` credentials and the optional model environment.
 7. If reporting live data, verify that the API health endpoint names `civic_db_test`; label synthetic content and nonofficial scores clearly.
 
@@ -315,3 +311,112 @@ Insert genuine, unaltered project screenshots before submission. Caption each wi
 ## Supporting reports
 
 The companion reports in `docs/black-book-ai/` contain the full AI evaluation details, test-case evidence, dataset/license assessment, project inspection, friend handover, and standalone results tables. Retain them with this master report for the project handover.
+
+## Addendum: measured AI implementation update (8 December 2026)
+
+After the manuscript snapshot above, a separate 10-epoch YOLOv8n experiment
+was completed using the existing pothole data plus a selectively downloaded
+pLitterStreet subset. It has two classes only: pothole and broad street-litter
+garbage. Test metrics were pothole P/R/mAP@0.5/mAP@0.5:0.95
+0.6119/0.5694/0.5932/0.3346; garbage 0.4562/0.2063/0.2357/0.1056; combined
+0.5340/0.3878/0.4144/0.2201. These results are exploratory, not an
+independent real-world estimate: the pothole test split had previously been
+viewed and pLitterStreet folder names serve only as proxy capture groups. No
+waterlogging or damaged-streetlight detector is available. See
+`ai/reports/pothole_training_results.md` and
+`docs/black-book-ai/AI_MODEL_EVALUATION_REPORT.md` for the full methodology,
+losses, negative-image results, timings, artifacts and limitations.
+
+A FastAPI TestClient smoke check returned HTTP 200 from
+`/api/v1/reports/analyze-ai` with the configured custom YOLO and TFLite models
+available and two garbage detections. It did not write a report or connect to
+PostgreSQL. A separate read-only SQLAlchemy query confirmed the application
+database target `civic_db_test` as `civic_user` on port 5432. Backend tests
+remain isolated on in-memory SQLite: the latest run passed 96 tests with six
+warnings; Flutter analysis was clean and 13 Flutter tests passed. This did
+not establish PostgreSQL-backed report submission at the time of that 8 Dec
+snapshot. At that 9 December point, XLM-RoBERTa was unavailable and semantic
+E5 weights were absent. The synthetic XLM-R checkpoint and E5 inference update
+below supersede that dated runtime snapshot. The bundled TFLite
+checks remain functional inference, not a labeled accuracy evaluation.
+
+## Addendum: final integration verification (9 December 2026)
+
+The multilingual E5 snapshot was downloaded from the official model repository
+to the Git-ignored `ai/models/multilingual-e5-small/` path. The local service
+loaded it successfully and returned normalized embeddings for English and
+Hindi/English strings. Three illustrative examples scored 0.841 (English
+pothole paraphrase), 0.918 (Hindi/English waterlogging pair), and 0.725
+(unrelated pothole/streetlight pair). These examples are functional checks,
+not a labeled evaluation; the configured 0.86 threshold remains unvalidated,
+so semantic matching remains disabled by default. XLM-RoBERTa remains
+unavailable because the project checkpoint and a clean, application-aligned
+held-out dataset are not present.
+
+A separate rollback-only check explicitly enabled E5 and posted two generated,
+nearby Drainage complaints through FastAPI: an English standing-water report
+and a Hindi paraphrase. At the configured 0.86 threshold, both were linked to
+the same civic issue and the related report count became 2. The outer
+transaction was rolled back. This confirms the integration path on one
+constructed pair only; it is not a precision/recall or false-positive study.
+
+A rollback-only FastAPI/PostgreSQL transaction exercised generated-image AI
+analysis, complaint submission, media linkage, citizen-selected category
+precedence, a comment, status changes to `IN_PROGRESS` and `RESOLVED`, and
+citizen detail retrieval. The connection was explicitly verified as
+`civic_db_test`; the outer transaction was rolled back and follow-up queries
+found zero test complaint/user rows. No schema changes or migrations were
+made, and `civic_db` was not queried. The actual two-class YOLO model returned
+a valid class/confidence/box response for a generated image and no detections
+for a blank generated image; these are response checks, not accuracy results.
+
+The full backend suite passed 96 tests with six dependency/fixture warnings;
+Flutter analysis was clean and all 13 Flutter tests passed. Android release
+APK and Flutter web release builds both completed. The web build reported a
+WASM compatibility dry-run warning for `flutter_secure_storage_web`, but the
+standard web output succeeded. No physical phone test was performed. Detailed
+commands and scopes are in `docs/final-handover/TEST_RESULTS.md`.
+
+## 7. Results
+
+### 7.1 TFLite functional inference (not accuracy)
+
+| Input | Observed output | Output score | One-call timing |
+|---|---|---:|---:|
+| `sample.jpg` | Flood → Drainage Problem | 0.9811 | 91.34 ms (first call, includes setup) |
+| `sample2.jpg` | pothole → Pothole/Road Damage | 1.0000 | 11.63 ms |
+| `sample3.jpg` | pothole → Pothole/Road Damage | 1.0000 | 9.94 ms |
+| `sample4.jpg` | Flood → Drainage Problem | 0.5207 | 9.31 ms |
+| `trash.jpg` | Homeless_people → Other | 0.8314 | 9.44 ms |
+| `trash2.jpg` | Flood → Drainage Problem | 0.5811 | 8.93 ms |
+
+All six valid files returned an inference response. One malformed-byte input returned unavailable with no category/confidence. These are functional outcomes only; filenames are not labels and these outputs are not a confusion matrix or measured correct/incorrect count.
+
+### 7.2 Other model results
+
+| Component | Result |
+|---|---|
+| YOLOv8 pothole-only | Trained 15 epochs and real AIService inference passed. Source-test P=0.6609, R=0.6062, mAP50=0.6644, mAP50-95=0.3747 on 67 images/209 boxes; exploratory only due prior test-split viewing. Five warmups + 30 repeated local `YOLO.predict` calls: median 72.62 ms, p95 74.96 ms (not API/app latency). Blank white input produced a false positive. No multi-class claims. |
+| XLM-RoBERTa | 10 December update: local synthetic-trained model functionally tested; held-out synthetic metrics are 1.0000 but are not real-world estimates. See Section 6.6. |
+| Semantic duplicate model | Local E5 snapshot and real inference smoke verified; policy tests still use stubs. No labeled pair set or semantic quality evaluation. Feature stays disabled by default. |
+| Rule duplicate baseline | Backend fixture behavior tests pass; no real-world quality metrics. |
+
+### Actual model evaluation artifacts
+
+![Pothole-only YOLOv8n source-test confusion matrix](../research-paper/figures/pothole_test_confusion_matrix.png)
+
+*Figure. Exploratory test-split confusion matrix; prior smoke evaluation and missing capture groups limit interpretation.*
+
+![Pothole detector example with duplicate false-positive boxes](../research-paper/figures/pothole_error_false_positives.jpg)
+
+*Figure. Actual model render from a CC BY 4.0 dataset image; the test matcher recorded 9 false positives and 1 missed ground-truth box for this image.*
+
+![Pothole detector example with missed ground-truth boxes](../research-paper/figures/pothole_error_missed_boxes.jpg)
+
+*Figure. Actual model render from another CC BY 4.0 dataset image; matching recorded 1 false positive and 10 missed ground-truth boxes. The renders show predictions, not ground-truth boxes.*
+
+### 7.3 Application test results
+
+| Test/check | Result | Scope |
+|---|---|---|
+| Backend `pytest -q` | 89 passed, 6 warnings (9.69 s, 7 December 2026) | In-memory SQLite; no PostgreSQL connectivity claim. |

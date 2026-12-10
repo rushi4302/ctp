@@ -9,6 +9,7 @@ import numpy as np
 from PIL import Image
 
 from app.core.config import settings
+from app.services.multimodal_fusion_service import MultimodalFusionService
 
 logger = logging.getLogger(__name__)
 
@@ -18,6 +19,29 @@ TFLITE_LABEL_MAPPING = {
     "trash": "Garbage",
     "flood": "Drainage Problem",
     "homeless_people": "Other",
+}
+
+# Preserve the existing user-facing TFLite mapping while keeping image evidence
+# semantically distinct during fusion (notably Flood vs. drainage/sewage).
+TFLITE_FUSION_MAPPING = {
+    "pothole": "Pothole/Road Damage",
+    "trash": "Garbage",
+    "flood": "Flooding / Waterlogging",
+    "homeless_people": "Other",
+}
+NLP_PLATFORM_MAPPING = {
+    "pothole": "Pothole/Road Damage",
+    "road damage": "Pothole/Road Damage",
+    "garbage": "Garbage",
+    "streetlight": "Streetlight Issue",
+    "drainage / sewage": "Drainage Problem",
+    "other civic issues": "Other",
+}
+YOLO_FUSION_MAPPING = {
+    "pothole": "Pothole/Road Damage",
+    "garbage": "Garbage",
+    "waterlogging": "Flooding / Waterlogging",
+    "streetlight": "Streetlight Issue",
 }
 
 
@@ -60,7 +84,9 @@ class AIService:
             return cls._nlp_model is not None
 
         cls._nlp_loaded = True
-        model_dir = cls._find_asset_path("ai/model/civic_nlp_model")
+        model_dir = cls._find_asset_path("ai/models/civic_nlp_xlm_roberta_v1")
+        if not model_dir:
+            model_dir = cls._find_asset_path("ai/model/civic_nlp_model")
         if not model_dir:
             cls._nlp_load_error = "XLM-RoBERTa civic_nlp_model directory not found."
             logger.warning(cls._nlp_load_error)
@@ -70,8 +96,12 @@ class AIService:
             from transformers import AutoModelForSequenceClassification, AutoTokenizer
 
             logger.info(f"Loading civic NLP model from {model_dir}...")
-            cls._nlp_tokenizer = AutoTokenizer.from_pretrained(str(model_dir))
-            cls._nlp_model = AutoModelForSequenceClassification.from_pretrained(str(model_dir))
+            cls._nlp_tokenizer = AutoTokenizer.from_pretrained(
+                str(model_dir), local_files_only=True
+            )
+            cls._nlp_model = AutoModelForSequenceClassification.from_pretrained(
+                str(model_dir), local_files_only=True
+            )
             cls._nlp_model.eval()
             logger.info("Civic NLP model loaded successfully.")
             return True
@@ -217,9 +247,20 @@ class AIService:
                 prediction_idx,
                 str(prediction_idx),
             )
+            platform_category = NLP_PLATFORM_MAPPING.get(predicted_label.strip().lower())
+            fusion_category = platform_category or predicted_label
             class_predictions = [
                 {
-                    "category": cls._nlp_model.config.id2label.get(index, str(index)),
+                    "category": NLP_PLATFORM_MAPPING.get(
+                        cls._nlp_model.config.id2label.get(index, str(index)).strip().lower()
+                    ) or cls._nlp_model.config.id2label.get(index, str(index)),
+                    "model_label": cls._nlp_model.config.id2label.get(index, str(index)),
+                    "platform_category": NLP_PLATFORM_MAPPING.get(
+                        cls._nlp_model.config.id2label.get(index, str(index)).strip().lower()
+                    ),
+                    "fusion_category": NLP_PLATFORM_MAPPING.get(
+                        cls._nlp_model.config.id2label.get(index, str(index)).strip().lower()
+                    ) or cls._nlp_model.config.id2label.get(index, str(index)),
                     "score": round(float(score.item()), 4),
                 }
                 for index, score in enumerate(probabilities)
@@ -228,7 +269,10 @@ class AIService:
 
             return {
                 "available": True,
-                "category": predicted_label,
+                "category": platform_category or predicted_label,
+                "model_label": predicted_label,
+                "platform_category": platform_category,
+                "fusion_category": fusion_category,
                 "confidence": round(confidence, 4),
                 "class_predictions": class_predictions,
                 "model": "xlm-roberta",
@@ -263,16 +307,37 @@ class AIService:
             else:
                 img = Image.open(image_source)
 
-            img = img.convert("RGB").resize((224, 224))
-            img_array = np.array(img, dtype=np.float32) / 255.0
-            img_array = np.expand_dims(img_array, axis=0)
-
             input_details = cls._tflite_interpreter.get_input_details()
             output_details = cls._tflite_interpreter.get_output_details()
+            if not input_details or not output_details:
+                raise ValueError("TFLite model has no input or output tensor")
+            input_shape = tuple(int(value) for value in input_details[0]["shape"])
+            if len(input_shape) != 4 or input_shape[0] != 1 or input_shape[3] != 3:
+                raise ValueError(f"Unsupported TFLite input shape: {input_shape}")
+            height, width = input_shape[1], input_shape[2]
+            if height <= 0 or width <= 0:
+                raise ValueError(f"Unsupported dynamic TFLite input shape: {input_shape}")
+            img = img.convert("RGB").resize((width, height))
+            img_array = np.array(img, dtype=np.float32) / 255.0
+            img_array = np.expand_dims(img_array, axis=0)
+            input_dtype = input_details[0]["dtype"]
+            if np.issubdtype(input_dtype, np.integer):
+                scale, zero_point = input_details[0].get("quantization", (0.0, 0))
+                if not scale:
+                    raise ValueError("Quantized TFLite input has no valid scale")
+                info = np.iinfo(input_dtype)
+                img_array = np.clip(np.rint(img_array / scale + zero_point), info.min, info.max).astype(input_dtype)
+            else:
+                img_array = img_array.astype(input_dtype, copy=False)
 
             cls._tflite_interpreter.set_tensor(input_details[0]["index"], img_array)
             cls._tflite_interpreter.invoke()
-            output = cls._tflite_interpreter.get_tensor(output_details[0]["index"])[0]
+            output_tensor = np.asarray(cls._tflite_interpreter.get_tensor(output_details[0]["index"]))
+            if output_tensor.size == 0 or output_tensor.shape[0] != 1:
+                raise ValueError(f"Unsupported TFLite output shape: {output_tensor.shape}")
+            output = output_tensor[0].reshape(-1)
+            if not np.all(np.isfinite(output)):
+                raise ValueError("TFLite model returned non-finite scores")
 
             prediction_index = int(np.argmax(output))
             raw_confidence = float(output[prediction_index])
@@ -282,9 +347,30 @@ class AIService:
                 else "unknown"
             )
 
+            # This legacy checkpoint contains a person-status class. Retain
+            # its weights and label file, but suppress that output entirely:
+            # appearance must not be used to infer homelessness or personal
+            # circumstances, nor should it generate a civic-category vote.
+            if raw_label.strip().lower() == "homeless_people":
+                return {
+                    "available": True,
+                    "category": None,
+                    "model_label": None,
+                    "platform_category": None,
+                    "fusion_category": None,
+                    "confidence": None,
+                    "class_predictions": [],
+                    "suppressed_non_civic_output": True,
+                    "suppression_reason": "A non-infrastructure output was suppressed and is not used to infer a complaint category.",
+                    "model": "civic_tflite",
+                }
+
             standard_category = TFLITE_LABEL_MAPPING.get(
                 raw_label.lower(),
                 raw_label.capitalize(),
+            )
+            fusion_category = TFLITE_FUSION_MAPPING.get(
+                raw_label.lower(), standard_category
             )
             class_predictions = []
             for index, score in enumerate(output.tolist()):
@@ -293,12 +379,17 @@ class AIService:
                     if index < len(cls._tflite_labels)
                     else f"class_{index}"
                 )
+                if label.strip().lower() == "homeless_people":
+                    continue
                 class_predictions.append(
                     {
                         "category": TFLITE_LABEL_MAPPING.get(
                             label.lower(), label.capitalize()
                         ),
-                        "raw_label": label,
+                        "model_label": label,
+                        "fusion_category": TFLITE_FUSION_MAPPING.get(
+                            label.lower(), TFLITE_LABEL_MAPPING.get(label.lower(), label.capitalize())
+                        ),
                         "score": round(float(score), 4),
                     }
                 )
@@ -307,6 +398,9 @@ class AIService:
             return {
                 "available": True,
                 "category": standard_category,
+                "model_label": raw_label,
+                "platform_category": standard_category,
+                "fusion_category": fusion_category,
                 "raw_label": raw_label,
                 "confidence": round(raw_confidence, 4),
                 "class_predictions": class_predictions,
@@ -351,6 +445,9 @@ class AIService:
                     detections.append({
                         "class_id": cls_id,
                         "label": cls._yolo_model.names.get(cls_id, f"class_{cls_id}"),
+                        "fusion_category": YOLO_FUSION_MAPPING.get(
+                            str(cls._yolo_model.names.get(cls_id, f"class_{cls_id}")).strip().lower()
+                        ),
                         "confidence": round(conf, 4),
                         "bbox_xyxy": [round(value, 2) for value in coordinates],
                     })
@@ -411,38 +508,17 @@ class AIService:
                 "processing_time_ms": 0.0,
             }
 
-        suggested_category: Optional[str] = None
-        suggested_confidence: Optional[float] = None
-        primary_source = "none"
-
-        predictions = [
-            result
-            for result in (text_result, image_result)
-            if result and result.get("available") and result.get("category")
-        ]
-        if len(predictions) == 1:
-            suggested_category = predictions[0]["category"]
-            suggested_confidence = predictions[0].get("confidence")
-            primary_source = "nlp" if predictions[0] is text_result else "image"
-        elif len(predictions) == 2:
-            if predictions[0]["category"] == predictions[1]["category"]:
-                suggested_category = predictions[0]["category"]
-                confidences = [
-                    result.get("confidence")
-                    for result in predictions
-                    if isinstance(result.get("confidence"), (int, float))
-                ]
-                # Scores are uncalibrated; use the lower value without a boost.
-                suggested_confidence = min(confidences) if confidences else None
-                primary_source = "multimodal_consensus"
-            else:
-                primary_source = "model_disagreement"
+        fusion = MultimodalFusionService.fuse(
+            nlp_prediction=text_result,
+            tflite_prediction=image_result,
+            yolo_result=object_result,
+        )
 
         return {
-            "suggested_category": suggested_category,
-            "suggested_confidence": suggested_confidence,
-            "primary_source": primary_source,
-            "confidence_calibrated": False,
+            **fusion,
+            "nlp_prediction": text_result,
+            "tflite_prediction": image_result,
+            "yolo_detections": object_result,
             "text_analysis": text_result,
             "image_analysis": image_result,
             "object_detection_analysis": object_result,

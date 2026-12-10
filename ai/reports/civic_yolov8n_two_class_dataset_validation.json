@@ -1,0 +1,41 @@
+{
+  "dataset_root": "/private/tmp/ctp-civic-multiclass",
+  "class_names": {
+    "0": "pothole",
+    "1": "garbage"
+  },
+  "total_images": 1106,
+  "split_images": {
+    "train": 753,
+    "val": 196,
+    "test": 157
+  },
+  "box_counts": {
+    "train": {
+      "pothole": 1170,
+      "garbage": 816
+    },
+    "val": {
+      "pothole": 360,
+      "garbage": 159
+    },
+    "test": {
+      "pothole": 209,
+      "garbage": 160
+    }
+  },
+  "empty_label_files": {
+    "train": 78,
+    "val": 13,
+    "test": 40
+  },
+  "corrupt_images": 0,
+  "exact_duplicate_images": 0,
+  "near_duplicate_pairs": 0,
+  "source_groups_verified": false,
+  "image_level_checks": [
+    "image decoding",
+    "exact SHA-256 duplication",
+    "64-bit dHash <= 4"
+  ]
+}

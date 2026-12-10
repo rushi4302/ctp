@@ -1,0 +1,48 @@
+{
+  "checkpoint": "/private/tmp/ctp-phase4-yolo-finetune-20261209/civic-yolov8n-finetune/weights/best.pt",
+  "evaluation_split": "validation",
+  "test_split_used": false,
+  "validation_precision": 0.5928720550110635,
+  "validation_recall": 0.46774109014675047,
+  "validation_f1_from_precision_recall": 0.5229251072258899,
+  "validation_map50": 0.499623941010519,
+  "validation_map50_95": 0.29238122599605465,
+  "per_class": {
+    "pothole": {
+      "precision": 0.7630909795885394,
+      "recall": 0.7027777777777777,
+      "f1_from_precision_recall": 0.7316935846849287,
+      "map50": 0.770279170782008,
+      "map50_95": 0.47221896929412904
+    },
+    "garbage": {
+      "precision": 0.42265313043358776,
+      "recall": 0.23270440251572327,
+      "f1_from_precision_recall": 0.30015141123450023,
+      "map50": 0.22896871123902993,
+      "map50_95": 0.11254348269798027
+    }
+  },
+  "validation_speed_ms_per_image": {
+    "preprocess": 1.045392484081035,
+    "inference": 184.6368118208282,
+    "loss": 0.0001484034012775032,
+    "postprocess": 0.47124648580745776
+  },
+  "warm_single_image_latency_ms": {
+    "warmup_runs": 5,
+    "measured_runs": 30,
+    "mean": 61.22339164139703,
+    "median": 56.970791483763605,
+    "p95": 62.661875039339066
+  },
+  "training_duration_sec": 2581.8990813338896,
+  "validation_duration_sec": 40.19565637502819,
+  "runtime": {
+    "python": "3.12.15",
+    "platform": "macOS-15.5-arm64-arm-64bit",
+    "torch": "2.7.0",
+    "ultralytics": "8.3.0"
+  },
+  "note": "Validation-only fine-tuning candidate. Metrics are for model selection, not final independent test performance. Existing checkpoint was not overwritten."
+}

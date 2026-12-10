@@ -123,6 +123,11 @@ def main() -> int:
     prediction_dir = output_root / "civic-yolov8n" / "test_predictions"
     prediction_dir.mkdir(parents=True, exist_ok=True)
     errors = []
+    correct_examples = []
+    false_positives_by_class = {name: 0 for name in class_names.values()}
+    false_negatives_by_class = {name: 0 for name in class_names.values()}
+    background_false_positives_by_class = {name: 0 for name in class_names.values()}
+    background_test_images = 0
     for image_path in test_image_paths:
         result = trained.predict(str(image_path), verbose=False)[0]
         label_path = (Path(str(image_path).replace("/images/", "/labels/")).with_suffix(".txt"))
@@ -133,40 +138,95 @@ def main() -> int:
             parts = line.split()
             if not parts:
                 continue
-            _, cx, cy, bw, bh = map(float, parts)
-            truth.append([
-                (cx - bw / 2) * width,
-                (cy - bh / 2) * height,
-                (cx + bw / 2) * width,
-                (cy + bh / 2) * height,
-            ])
-        predictions = result.boxes.xyxy.cpu().tolist() if result.boxes is not None else []
+            class_id, cx, cy, bw, bh = map(float, parts)
+            truth.append({
+                "class_id": int(class_id),
+                "bbox": [
+                    (cx - bw / 2) * width,
+                    (cy - bh / 2) * height,
+                    (cx + bw / 2) * width,
+                    (cy + bh / 2) * height,
+                ],
+            })
+        boxes = result.boxes
+        predictions = []
+        if boxes is not None:
+            xyxy = boxes.xyxy.cpu().tolist()
+            classes = boxes.cls.cpu().tolist()
+            confidences = boxes.conf.cpu().tolist()
+            predictions = [
+                {"class_id": int(class_id), "confidence": float(confidence), "bbox": bbox}
+                for bbox, class_id, confidence in zip(xyxy, classes, confidences)
+            ]
         matched_truth = set()
-        fp = 0
+        fp_by_class = {name: 0 for name in class_names.values()}
+        fn_by_class = {name: 0 for name in class_names.values()}
+        matched_this_image = []
         for predicted in predictions:
             best_iou, best_index = 0.0, None
             for index, expected in enumerate(truth):
-                if index in matched_truth:
+                if index in matched_truth or expected["class_id"] != predicted["class_id"]:
                     continue
-                x1, y1 = max(predicted[0], expected[0]), max(predicted[1], expected[1])
-                x2, y2 = min(predicted[2], expected[2]), min(predicted[3], expected[3])
+                expected_box = expected["bbox"]
+                predicted_box = predicted["bbox"]
+                x1, y1 = max(predicted_box[0], expected_box[0]), max(predicted_box[1], expected_box[1])
+                x2, y2 = min(predicted_box[2], expected_box[2]), min(predicted_box[3], expected_box[3])
                 intersection = max(0, x2 - x1) * max(0, y2 - y1)
-                p_area = max(0, predicted[2] - predicted[0]) * max(0, predicted[3] - predicted[1])
-                t_area = max(0, expected[2] - expected[0]) * max(0, expected[3] - expected[1])
+                p_area = max(0, predicted_box[2] - predicted_box[0]) * max(0, predicted_box[3] - predicted_box[1])
+                t_area = max(0, expected_box[2] - expected_box[0]) * max(0, expected_box[3] - expected_box[1])
                 union = p_area + t_area - intersection
                 iou = intersection / union if union > 0 else 0
                 if iou > best_iou:
                     best_iou, best_index = iou, index
             if best_iou >= 0.5 and best_index is not None:
                 matched_truth.add(best_index)
+                matched_this_image.append(predicted)
             else:
-                fp += 1
-        fn = len(truth) - len(matched_truth)
-        if fp or fn:
+                class_name = class_names.get(predicted["class_id"], str(predicted["class_id"]))
+                fp_by_class[class_name] += 1
+                false_positives_by_class[class_name] = false_positives_by_class.get(class_name, 0) + 1
+        for index, expected in enumerate(truth):
+            if index not in matched_truth:
+                class_name = class_names.get(expected["class_id"], str(expected["class_id"]))
+                fn_by_class[class_name] += 1
+                false_negatives_by_class[class_name] = false_negatives_by_class.get(class_name, 0) + 1
+        if not truth:
+            background_test_images += 1
+            for class_name, count in fp_by_class.items():
+                background_false_positives_by_class[class_name] = (
+                    background_false_positives_by_class.get(class_name, 0) + count
+                )
+        if matched_this_image and len(correct_examples) < 20:
+            correct_examples.append({
+                "image": image_path.name,
+                "matched_detections": len(matched_this_image),
+                "classes": sorted({class_names.get(item["class_id"], str(item["class_id"])) for item in matched_this_image}),
+            })
+        if any(fp_by_class.values()) or any(fn_by_class.values()):
             plotted = result.plot()
             from PIL import Image
             Image.fromarray(plotted[:, :, ::-1]).save(prediction_dir / image_path.name)
-            errors.append({"image": image_path.name, "false_positives": fp, "missed_ground_truth_boxes": fn})
+            errors.append({
+                "image": image_path.name,
+                "false_positives_by_class": {key: value for key, value in fp_by_class.items() if value},
+                "missed_ground_truth_by_class": {key: value for key, value in fn_by_class.items() if value},
+            })
+    dataset_manifest_path = data_path.parent / "dataset_manifest.json"
+    if dataset_manifest_path.is_file():
+        evaluation_note = (
+            "Limited two-class experiment. pLitterStreet examples were regrouped and split by parent-folder proxy "
+            "before sampling, so those source folders do not cross splits; folder grouping is not independently "
+            "verified capture metadata. The pothole source has no capture-group metadata, and its source test split "
+            "was viewed/evaluated in an earlier experiment. Treat combined metrics as exploratory, not as an "
+            "independent real-world estimate or production-readiness claim."
+        )
+    else:
+        evaluation_note = (
+            "Metrics are computed on the source test split. An earlier one-epoch smoke run also evaluated this split, "
+            "so these results are exploratory and are not an untouched independent estimate. Source-group leakage "
+            "cannot be excluded because the dataset supplies no capture/source identifiers."
+        )
+
     results = {
         "weights": str(best_weights),
         "dataset_yaml": str(data_path),
@@ -193,6 +253,16 @@ def main() -> int:
         },
         "confusion_matrix": str(Path(metrics.save_dir) / "confusion_matrix.png"),
         "test_error_examples": errors[:20],
+        "test_correct_examples": correct_examples,
+        "class_aware_iou_50_error_counts": {
+            "false_positives": false_positives_by_class,
+            "false_negatives": false_negatives_by_class,
+        },
+        "negative_test_images": {
+            "images_with_empty_ground_truth": background_test_images,
+            "false_positives_by_class": background_false_positives_by_class,
+            "note": "Empty-label images are sourced from pLitterStreet's all-annotations COCO file; this is a targeted FP check, not proof of absent potholes in every frame.",
+        },
         "training": {
             "epochs_requested": args.epochs,
             "image_size": args.imgsz,
@@ -201,11 +271,7 @@ def main() -> int:
             "seed": 42,
             "deterministic": True,
         },
-        "note": (
-            "Metrics are computed on the source test split. An earlier one-epoch smoke run also evaluated this split, "
-            "so these results are exploratory and are not an untouched independent estimate. Source-group leakage "
-            "cannot be excluded because the dataset supplies no capture/source identifiers."
-        ),
+        "note": evaluation_note,
     }
     results_path = best_weights.parent.parent / "test_metrics.json"
     results_path.write_text(json.dumps(results, indent=2) + "\n")

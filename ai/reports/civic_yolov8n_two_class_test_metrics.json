@@ -1,0 +1,365 @@
+{
+  "weights": "/private/tmp/ctp-yolo-runs-multiclass/civic-yolov8n/weights/best.pt",
+  "dataset_yaml": "/private/tmp/ctp-civic-multiclass/data.yaml",
+  "test_precision": 0.5340423996768516,
+  "test_recall": 0.387813995215311,
+  "test_map50": 0.4144440764964158,
+  "test_map50_95": 0.2200906773887708,
+  "per_class": {
+    "pothole": {
+      "precision": 0.6118908568038551,
+      "recall": 0.569377990430622,
+      "map50": 0.5932171696985474,
+      "map50_95": 0.3346273972895449
+    },
+    "garbage": {
+      "precision": 0.4561939425498482,
+      "recall": 0.20625,
+      "map50": 0.23567098329428415,
+      "map50_95": 0.10555395748799674
+    }
+  },
+  "test_speed_ms_per_image": {
+    "preprocess": 0.9544776503447515,
+    "inference": 166.0428669801943,
+    "loss": 0.00018374935077254182,
+    "postprocess": 0.7037114185892093
+  },
+  "single_image_predict_latency_ms": {
+    "warmup_runs": 5,
+    "measured_runs": 30,
+    "median": 76.4440210768953,
+    "p95": 80.70095791481435
+  },
+  "training_duration_sec": 2793.1911555000115,
+  "test_evaluation_duration_sec": 29.881384583073668,
+  "runtime_environment": {
+    "python": "3.12.15",
+    "platform": "macOS-15.5-arm64-arm-64bit",
+    "processor": "arm",
+    "torch": "2.7.0",
+    "ultralytics": "8.3.0"
+  },
+  "confusion_matrix": "/private/tmp/ctp-yolo-runs-multiclass/civic-yolov8n-test/confusion_matrix.png",
+  "test_error_examples": [
+    {
+      "image": "02ef14cf31d8.jpg",
+      "false_positives_by_class": {},
+      "missed_ground_truth_by_class": {
+        "garbage": 2
+      }
+    },
+    {
+      "image": "04f2bb3bde50.jpg",
+      "false_positives_by_class": {
+        "garbage": 1
+      },
+      "missed_ground_truth_by_class": {
+        "garbage": 1
+      }
+    },
+    {
+      "image": "09ae58c61080.jpg",
+      "false_positives_by_class": {},
+      "missed_ground_truth_by_class": {
+        "garbage": 9
+      }
+    },
+    {
+      "image": "1409bcab0ab6.jpg",
+      "false_positives_by_class": {},
+      "missed_ground_truth_by_class": {
+        "garbage": 3
+      }
+    },
+    {
+      "image": "1aacc6bbd5a2.jpg",
+      "false_positives_by_class": {},
+      "missed_ground_truth_by_class": {
+        "garbage": 1
+      }
+    },
+    {
+      "image": "1b3c87ecd999.jpg",
+      "false_positives_by_class": {},
+      "missed_ground_truth_by_class": {
+        "garbage": 1
+      }
+    },
+    {
+      "image": "1d16e3298c40.jpg",
+      "false_positives_by_class": {
+        "garbage": 1
+      },
+      "missed_ground_truth_by_class": {
+        "garbage": 1
+      }
+    },
+    {
+      "image": "227d32739cb9.jpg",
+      "false_positives_by_class": {},
+      "missed_ground_truth_by_class": {
+        "garbage": 3
+      }
+    },
+    {
+      "image": "31c38103179e.jpg",
+      "false_positives_by_class": {
+        "garbage": 3
+      },
+      "missed_ground_truth_by_class": {
+        "garbage": 1
+      }
+    },
+    {
+      "image": "3654bed9e7f2.jpg",
+      "false_positives_by_class": {
+        "garbage": 1
+      },
+      "missed_ground_truth_by_class": {
+        "garbage": 1
+      }
+    },
+    {
+      "image": "3afdd7587bdd.jpg",
+      "false_positives_by_class": {},
+      "missed_ground_truth_by_class": {
+        "garbage": 3
+      }
+    },
+    {
+      "image": "4688d40994b2.jpg",
+      "false_positives_by_class": {
+        "pothole": 2
+      },
+      "missed_ground_truth_by_class": {}
+    },
+    {
+      "image": "4a3bffa7519f.jpg",
+      "false_positives_by_class": {
+        "garbage": 2
+      },
+      "missed_ground_truth_by_class": {
+        "garbage": 3
+      }
+    },
+    {
+      "image": "4d0158d49fb0.jpg",
+      "false_positives_by_class": {},
+      "missed_ground_truth_by_class": {
+        "garbage": 2
+      }
+    },
+    {
+      "image": "4d7f99ed1728.jpg",
+      "false_positives_by_class": {
+        "pothole": 1
+      },
+      "missed_ground_truth_by_class": {}
+    },
+    {
+      "image": "56f1cf96cf8e.jpg",
+      "false_positives_by_class": {},
+      "missed_ground_truth_by_class": {
+        "garbage": 2
+      }
+    },
+    {
+      "image": "5a6d641fa156.jpg",
+      "false_positives_by_class": {},
+      "missed_ground_truth_by_class": {
+        "garbage": 2
+      }
+    },
+    {
+      "image": "5c0fdeafd64d.jpg",
+      "false_positives_by_class": {
+        "garbage": 1
+      },
+      "missed_ground_truth_by_class": {}
+    },
+    {
+      "image": "5ef50429c29a.jpg",
+      "false_positives_by_class": {},
+      "missed_ground_truth_by_class": {
+        "garbage": 6
+      }
+    },
+    {
+      "image": "632911374e66.jpg",
+      "false_positives_by_class": {},
+      "missed_ground_truth_by_class": {
+        "garbage": 1
+      }
+    }
+  ],
+  "test_correct_examples": [
+    {
+      "image": "09ae58c61080.jpg",
+      "matched_detections": 2,
+      "classes": [
+        "garbage"
+      ]
+    },
+    {
+      "image": "1409bcab0ab6.jpg",
+      "matched_detections": 1,
+      "classes": [
+        "garbage"
+      ]
+    },
+    {
+      "image": "18f1b3b60fb5.jpg",
+      "matched_detections": 1,
+      "classes": [
+        "garbage"
+      ]
+    },
+    {
+      "image": "1d16e3298c40.jpg",
+      "matched_detections": 1,
+      "classes": [
+        "garbage"
+      ]
+    },
+    {
+      "image": "3654bed9e7f2.jpg",
+      "matched_detections": 3,
+      "classes": [
+        "garbage"
+      ]
+    },
+    {
+      "image": "5c0fdeafd64d.jpg",
+      "matched_detections": 1,
+      "classes": [
+        "garbage"
+      ]
+    },
+    {
+      "image": "632911374e66.jpg",
+      "matched_detections": 1,
+      "classes": [
+        "garbage"
+      ]
+    },
+    {
+      "image": "63618ba3f985.jpg",
+      "matched_detections": 2,
+      "classes": [
+        "garbage"
+      ]
+    },
+    {
+      "image": "6efa1f56dcf0.jpg",
+      "matched_detections": 2,
+      "classes": [
+        "garbage"
+      ]
+    },
+    {
+      "image": "762a65f305e5.jpg",
+      "matched_detections": 3,
+      "classes": [
+        "garbage"
+      ]
+    },
+    {
+      "image": "8495f27f9ed1.jpg",
+      "matched_detections": 4,
+      "classes": [
+        "garbage"
+      ]
+    },
+    {
+      "image": "859ec5308104.jpg",
+      "matched_detections": 1,
+      "classes": [
+        "garbage"
+      ]
+    },
+    {
+      "image": "a4d22041efcb.jpg",
+      "matched_detections": 1,
+      "classes": [
+        "garbage"
+      ]
+    },
+    {
+      "image": "bd2691e5282c.jpg",
+      "matched_detections": 1,
+      "classes": [
+        "garbage"
+      ]
+    },
+    {
+      "image": "e5c9cca306a8.jpg",
+      "matched_detections": 1,
+      "classes": [
+        "garbage"
+      ]
+    },
+    {
+      "image": "edd9bc9c158e.jpg",
+      "matched_detections": 1,
+      "classes": [
+        "garbage"
+      ]
+    },
+    {
+      "image": "f449bb4ccacb.jpg",
+      "matched_detections": 3,
+      "classes": [
+        "garbage"
+      ]
+    },
+    {
+      "image": "f71f79618f1e.jpg",
+      "matched_detections": 1,
+      "classes": [
+        "garbage"
+      ]
+    },
+    {
+      "image": "f7c2f256f27e.jpg",
+      "matched_detections": 1,
+      "classes": [
+        "garbage"
+      ]
+    },
+    {
+      "image": "fe13e3c792a4.jpg",
+      "matched_detections": 1,
+      "classes": [
+        "garbage"
+      ]
+    }
+  ],
+  "class_aware_iou_50_error_counts": {
+    "false_positives": {
+      "pothole": 73,
+      "garbage": 38
+    },
+    "false_negatives": {
+      "pothole": 88,
+      "garbage": 128
+    }
+  },
+  "negative_test_images": {
+    "images_with_empty_ground_truth": 40,
+    "false_positives_by_class": {
+      "pothole": 3,
+      "garbage": 0
+    },
+    "note": "Empty-label images are sourced from pLitterStreet's all-annotations COCO file; this is a targeted FP check, not proof of absent potholes in every frame."
+  },
+  "training": {
+    "epochs_requested": 10,
+    "image_size": 640,
+    "batch_size": 4,
+    "device": "cpu",
+    "seed": 42,
+    "deterministic": true
+  },
+  "note": "Limited two-class experiment. pLitterStreet examples were regrouped and split by parent-folder proxy before sampling, so those source folders do not cross splits; folder grouping is not independently verified capture metadata. The pothole source has no capture-group metadata, and its source test split was viewed/evaluated in an earlier experiment. Treat combined metrics as exploratory, not as an independent real-world estimate or production-readiness claim."
+}

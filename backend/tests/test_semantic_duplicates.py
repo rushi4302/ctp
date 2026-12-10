@@ -106,6 +106,29 @@ def test_missing_semantic_model_uses_legacy_rule_based_fallback(monkeypatch):
     ) is existing
 
 
+@pytest.mark.parametrize(
+    ("new_text", "old_text"),
+    [
+        ("खराड़ी के पास सड़क में गहरा गड्ढा है", "खराड़ी के पास सड़क पर बड़ा गड्ढा दो दिनों से खुला है"),
+        ("college ke paas pothole hai road par", "road pe bada pothole college ke paas hai"),
+    ],
+)
+def test_rule_based_fallback_matches_hindi_and_hinglish(monkeypatch, new_text, old_text):
+    monkeypatch.setattr(settings, "semantic_duplicate_enabled", False)
+    existing = issue(old_text)
+    assert CivicIssueService.find_matching_issue(
+        FakeDB([existing]), 18.52041, 73.8567, "Pothole/Road Damage", new_text
+    ) is existing
+
+
+def test_rule_based_fallback_rejects_unrelated_complaint_pair(monkeypatch):
+    monkeypatch.setattr(settings, "semantic_duplicate_enabled", False)
+    existing = issue("Streetlight is broken near the school gate")
+    assert CivicIssueService.find_matching_issue(
+        FakeDB([existing]), 18.5208, 73.8567, "Pothole/Road Damage", "Garbage collection was missed"
+    ) is None
+
+
 def test_missing_local_embedding_asset_does_not_trigger_a_download(monkeypatch, tmp_path):
     monkeypatch.setattr(settings, "semantic_duplicate_model_path", str(tmp_path / "missing-model"))
     monkeypatch.setattr(SemanticDuplicateService, "_model", None)

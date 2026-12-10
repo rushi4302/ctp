@@ -77,6 +77,7 @@ def get_public_issue_map(
     """
     query = db.query(CivicIssue).filter(
         CivicIssue.report_count > 0,
+        ~CivicIssue.is_synthetic,
         CivicIssue.status.in_([
             CivicIssueStatus.PENDING.value,
             CivicIssueStatus.ASSIGNED.value,
@@ -110,7 +111,7 @@ def get_public_issue_map(
             locality=issue.locality,
             ward=issue.ward,
             report_count=issue.report_count,
-            is_synthetic=issue.title.startswith("[SYNTHETIC DEMO"),
+            is_synthetic=issue.is_synthetic,
         )
         for issue in issues
     ]

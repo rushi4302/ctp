@@ -4,6 +4,18 @@ import '../constants/api_constants.dart';
 import '../network/api_client.dart';
 import '../../shared/models/report_model.dart';
 
+enum AIAnalysisFailureKind { invalidImage, network, api }
+
+class AIAnalysisFailure implements Exception {
+  const AIAnalysisFailure(this.kind, this.message);
+
+  final AIAnalysisFailureKind kind;
+  final String message;
+
+  @override
+  String toString() => message;
+}
+
 class ReportService {
   final ApiClient _client = ApiClient();
 
@@ -256,8 +268,32 @@ class ReportService {
         data: formData,
       );
       return response.data as Map<String, dynamic>;
-    } catch (e) {
-      throw ApiClient.getErrorMessage(e);
+    } on DioException catch (error) {
+      if (error.response?.statusCode == 422) {
+        throw const AIAnalysisFailure(
+          AIAnalysisFailureKind.invalidImage,
+          'This file is not a readable image. Choose another photo and try again.',
+        );
+      }
+      if (error.type == DioExceptionType.connectionError ||
+          error.type == DioExceptionType.connectionTimeout ||
+          error.type == DioExceptionType.sendTimeout ||
+          error.type == DioExceptionType.receiveTimeout) {
+        throw const AIAnalysisFailure(
+          AIAnalysisFailureKind.network,
+          'Could not reach the AI service. Check your connection and try again.',
+        );
+      }
+      throw AIAnalysisFailure(
+        AIAnalysisFailureKind.api,
+        ApiClient.getErrorMessage(error),
+      );
+    } catch (error) {
+      if (error is AIAnalysisFailure) rethrow;
+      throw AIAnalysisFailure(
+        AIAnalysisFailureKind.api,
+        'The AI service returned an unexpected response. Please try again.',
+      );
     }
   }
 

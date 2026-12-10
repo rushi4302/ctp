@@ -139,6 +139,15 @@ class AIAnalysisResponse(BaseModel):
     suggested_confidence: Optional[float] = None
     primary_source: str
     confidence_calibrated: bool = False
+    nlp_prediction: Optional[dict[str, Any]] = None
+    tflite_prediction: Optional[dict[str, Any]] = None
+    yolo_detections: Optional[dict[str, Any]] = None
+    recommended_category: Optional[str] = None
+    fusion_confidence: Optional[float] = None
+    model_agreement: str = "unavailable"
+    uncertainty: bool = True
+    available_models: dict[str, str] = Field(default_factory=dict)
+    fusion_method: Optional[str] = None
     text_analysis: Optional[dict] = None
     image_analysis: Optional[dict] = None
     object_detection_analysis: Optional[dict] = None

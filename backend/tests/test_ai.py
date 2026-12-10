@@ -2,6 +2,7 @@ from pathlib import Path
 import sys
 from io import BytesIO
 from types import SimpleNamespace
+import numpy as np
 
 from fastapi import status
 from PIL import Image
@@ -11,7 +12,12 @@ from app.services.ai_service import AIService
 SAMPLE_IMAGE = Path(__file__).resolve().parents[2] / "ai" / "test_images" / "sample2.jpg"
 
 
-def test_ai_text_classifier_reports_missing_model_explicitly():
+def test_ai_text_classifier_reports_missing_model_explicitly(monkeypatch):
+    monkeypatch.setattr(AIService, "_nlp_loaded", False)
+    monkeypatch.setattr(AIService, "_nlp_model", None)
+    monkeypatch.setattr(AIService, "_nlp_tokenizer", None)
+    monkeypatch.setattr(AIService, "_nlp_load_error", None)
+    monkeypatch.setattr(AIService, "_find_asset_path", lambda *_args: None)
     result = AIService.classify_text("Huge pothole on the road causing traffic hazard")
     assert result["available"] is False
     assert result["category"] is None
@@ -28,14 +34,20 @@ def test_ai_image_classification_real():
     assert result["class_predictions"][0]["category"] == result["category"]
 
 
-def test_ai_multimodal_consensus():
+def test_ai_multimodal_consensus(monkeypatch):
+    monkeypatch.setattr(AIService, "classify_text", lambda _text: {
+        "available": True, "category": "Pothole/Road Damage",
+        "fusion_category": "Pothole/Road Damage", "confidence": 0.8, "model": "xlm-roberta",
+    })
+    monkeypatch.setattr("app.services.ai_service.settings.yolo_model_path", "")
     result = AIService.analyze_report(
         text="Huge pothole on the road causing traffic hazard",
         image_source=str(SAMPLE_IMAGE),
     )
     assert result["suggested_category"] == "Pothole/Road Damage"
-    assert result["suggested_confidence"] is not None
-    assert result["suggested_confidence"] > 0.5
+    assert result["suggested_confidence"] is None
+    assert result["model_agreement"] == "agreement"
+    assert result["uncertainty"] is False
 
 
 
@@ -125,7 +137,7 @@ def test_ai_agreement_does_not_inflate_uncalibrated_scores(monkeypatch):
     result = AIService.analyze_report("Trash on the footpath", b"image")
 
     assert result["suggested_category"] == "Garbage"
-    assert result["suggested_confidence"] == 0.72
+    assert result["suggested_confidence"] is None
     assert result["primary_source"] == "multimodal_consensus"
     assert result["confidence_calibrated"] is False
 
@@ -204,8 +216,8 @@ def test_yolo_detection_response_includes_box_coordinates(monkeypatch):
     assert result["available"] is True
     assert result["model"] == "custom-civic-yolov8"
     assert result["detections"] == [
-        {"class_id": 0, "label": "pothole", "confidence": 0.91, "bbox_xyxy": [1.0, 2.0, 7.0, 6.0]},
-        {"class_id": 1, "label": "garbage", "confidence": 0.17, "bbox_xyxy": [0.0, 1.0, 3.0, 4.0]},
+        {"class_id": 0, "label": "pothole", "fusion_category": "Pothole/Road Damage", "confidence": 0.91, "bbox_xyxy": [1.0, 2.0, 7.0, 6.0]},
+        {"class_id": 1, "label": "garbage", "fusion_category": "Garbage", "confidence": 0.17, "bbox_xyxy": [0.0, 1.0, 3.0, 4.0]},
     ]
 
 
@@ -276,6 +288,39 @@ def test_yolo_no_detections_and_invalid_image_are_reported(monkeypatch):
     assert invalid["detections"] == []
 
 
+def test_tflite_suppresses_non_civic_person_status_class(monkeypatch):
+    class FakeInterpreter:
+        def get_input_details(self):
+            return [{"index": 0, "shape": np.array([1, 224, 224, 3]), "dtype": np.float32}]
+
+        def get_output_details(self):
+            return [{"index": 1}]
+
+        def set_tensor(self, _index, _tensor):
+            pass
+
+        def invoke(self):
+            pass
+
+        def get_tensor(self, _index):
+            return np.array([[0.02, 0.03, 0.04, 0.91]], dtype=np.float32)
+
+    image_bytes = BytesIO()
+    Image.new("RGB", (16, 16), color="white").save(image_bytes, format="PNG")
+    monkeypatch.setattr(AIService, "_tflite_loaded", True)
+    monkeypatch.setattr(AIService, "_tflite_interpreter", FakeInterpreter())
+    monkeypatch.setattr(AIService, "_tflite_labels", ["pothole", "Trash", "Flood", "Homeless_people"])
+
+    result = AIService.classify_image(image_bytes.getvalue())
+
+    assert result["available"] is True
+    assert result["category"] is None
+    assert result["fusion_category"] is None
+    assert result["confidence"] is None
+    assert result["suppressed_non_civic_output"] is True
+    assert "Homeless_people" not in repr(result)
+
+
 def test_ai_endpoint(client, citizen_headers):
     response = client.post(
         "/api/v1/reports/analyze-ai",
@@ -284,9 +329,50 @@ def test_ai_endpoint(client, citizen_headers):
     )
     assert response.status_code == status.HTTP_200_OK
     assert "processing_time_ms" in response.json()
-    data = response.json()
-    assert "suggested_category" in data
-    assert "primary_source" in data
+    assert "suggested_category" in response.json()
+    assert "primary_source" in response.json()
+
+
+def test_ai_endpoint_passes_multipart_image_to_analysis(client, citizen_headers, sample_image_bytes, monkeypatch):
+    received = {}
+
+    def analyze_report(*, text=None, image_source=None):
+        received["text"] = text
+        received["image_source"] = image_source
+        return {
+            "suggested_category": None,
+            "primary_source": "none",
+            "model_agreement": "unavailable",
+            "uncertainty": True,
+            "available_models": {"nlp": "not_requested", "tflite": "unavailable", "yolo": "unavailable"},
+            "processing_time_ms": 0.5,
+        }
+
+    monkeypatch.setattr(AIService, "analyze_report", analyze_report)
+    response = client.post(
+        "/api/v1/reports/analyze-ai",
+        data={"text": "Drain is blocked"},
+        files={"image": ("issue.jpg", sample_image_bytes, "image/jpeg")},
+        headers=citizen_headers,
+    )
+
+    assert response.status_code == status.HTTP_200_OK
+    assert received == {"text": "Drain is blocked", "image_source": sample_image_bytes}
+
+
+def test_ai_endpoint_rejects_invalid_image_before_model_analysis(client, citizen_headers, monkeypatch):
+    def should_not_run(**_kwargs):
+        raise AssertionError("AI inference must not run for invalid image bytes")
+
+    monkeypatch.setattr(AIService, "analyze_report", should_not_run)
+    response = client.post(
+        "/api/v1/reports/analyze-ai",
+        files={"image": ("issue.jpg", b"not an image", "image/jpeg")},
+        headers=citizen_headers,
+    )
+
+    assert response.status_code == status.HTTP_422_UNPROCESSABLE_CONTENT
+    assert "not a valid, readable image" in response.json()["detail"]
 
 
 def test_model_status_reports_available_assets(client):
@@ -294,8 +380,12 @@ def test_model_status_reports_available_assets(client):
     assert response.status_code == status.HTTP_200_OK
     data = response.json()
     assert data["image_classifier"]["available"] is True
-    assert data["text_classifier"]["available"] is False
-    assert "not found" in data["text_classifier"]["error"]
+    if (Path(__file__).resolve().parents[2] / "ai/models/civic_nlp_xlm_roberta_v1").is_dir():
+        assert data["text_classifier"]["available"] is True
+        assert data["text_classifier"]["status"] == "available"
+    else:
+        assert data["text_classifier"]["available"] is False
+        assert "not found" in data["text_classifier"]["error"]
     assert data["object_detector"]["available"] is False
     assert "ultralytics" in data["object_detector"]["error"]
     semantic = data["semantic_duplicate_detector"]

@@ -56,9 +56,12 @@ ai/datasets/
 ai/nlp/dataset/
 ai/venv311/
 ai/demo/venv3111/
-EOF
-# Python environments and cache
-venv/
+
+# Keep the small, explicitly synthetic NLP experiment dataset reproducible.
+!ai/nlp/dataset/
+ai/nlp/dataset/*
+!ai/nlp/dataset/civic_complaints_synthetic_v1.csv
+!ai/nlp/dataset/civic_complaints_synthetic_v1_manifest.json
 .venv/
 venv311/
 venv3111/
@@ -104,7 +107,6 @@ ai/model/civic_nlp_model/
 ai/demo/model/civic_nlp_model/
 ai/models/
 ai/datasets/
-ai/nlp/dataset/
 
 
 # Project root Python environment

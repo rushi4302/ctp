@@ -1,0 +1,197 @@
+{
+  "model": "XLM-RoBERTa base fine-tuned with a seven-class civic head",
+  "dataset_sha256": "53dd0be3c17fc10d762c38bf1821811e5f79dee365dc4f601c90a132b9e140d1",
+  "dataset_examples": 2450,
+  "train_examples": 1953,
+  "validation_examples": 245,
+  "test_examples": 252,
+  "best_epoch": 4,
+  "training_history": [
+    {
+      "epoch": 1,
+      "train_loss": 1.2238049625496292,
+      "validation_loss": 0.4006552719661305,
+      "validation_macro_f1": 0.8953600607261482,
+      "epoch_seconds": 239.25503283296712
+    },
+    {
+      "epoch": 2,
+      "train_loss": 0.19986181890452806,
+      "validation_loss": 0.19428512786755398,
+      "validation_macro_f1": 0.9288518558772754,
+      "epoch_seconds": 242.438432832947
+    },
+    {
+      "epoch": 3,
+      "train_loss": 0.02229220396874829,
+      "validation_loss": 0.07515401022523761,
+      "validation_macro_f1": 0.975289142779581,
+      "epoch_seconds": 242.33063250000123
+    },
+    {
+      "epoch": 4,
+      "train_loss": 0.005601923775317256,
+      "validation_loss": 0.009501413765153097,
+      "validation_macro_f1": 1.0,
+      "epoch_seconds": 241.83393554203212
+    }
+  ],
+  "held_out_synthetic_test": {
+    "accuracy": 1.0,
+    "macro_precision": 1.0,
+    "macro_recall": 1.0,
+    "macro_f1": 1.0,
+    "weighted_f1": 1.0,
+    "per_class": {
+      "Pothole": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "support": 36
+      },
+      "Garbage": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "support": 36
+      },
+      "Streetlight": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "support": 36
+      },
+      "Drainage / Sewage": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "support": 36
+      },
+      "Flooding / Waterlogging": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "support": 36
+      },
+      "Road damage": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "support": 36
+      },
+      "Other civic issues": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "support": 36
+      }
+    },
+    "confusion_matrix": {
+      "labels": [
+        "Pothole",
+        "Garbage",
+        "Streetlight",
+        "Drainage / Sewage",
+        "Flooding / Waterlogging",
+        "Road damage",
+        "Other civic issues"
+      ],
+      "counts": [
+        [
+          36,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          36,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          36,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          36,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          36,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          36,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          36
+        ]
+      ]
+    },
+    "evaluation_type": "held-out synthetic test; not a real-world accuracy estimate",
+    "test_loss": 0.002180484646473021
+  },
+  "runtime": {
+    "training_duration_seconds": 996.767664957908,
+    "warm_single_text_inference_ms_median": 79.19299998320639,
+    "warm_single_text_inference_ms_p95": 80.34137496724725,
+    "warmups": 3,
+    "measured_calls": 25,
+    "device": "cpu",
+    "note": "Local tokenization/model call timing only; not FastAPI or network latency."
+  },
+  "model_file_bytes": 1134379100,
+  "checkpoint_sha256": {
+    "config.json": "217867c7c6fc93f2221af9ffeea4d2ae6731b1199de41fc275b5ca9157073e92",
+    "labels.json": "1b84644627d815973c3d53d8fa7a130b62e8d1507bacde8bd9bf912025e3d754",
+    "model.safetensors": "5b8fbcfd05b8fa798e6a18af8c95a9b120692743c4e6988a766e43338b95e9d7",
+    "runtime_measurements.json": "8d78971507342b3f40bebc2f12486eb20e4fb5d673355d690a26689ba394f06a",
+    "sentencepiece.bpe.model": "cfc8146abe2a0488e9e2a0c56de7952f7c11ab059eca145a0a727afce0db2865",
+    "special_tokens_map.json": "06e405a36dfe4b9604f484f6a1e619af1a7f7d09e34a8555eb0b77b66318067f",
+    "test_metrics.json": "41b1e56d8183f34a282982836e691b9560b044c2b71f853377fa97afb9a410ec",
+    "tokenizer.json": "27f9c4b023335ca1205603577404dfe57df2aaa04536ae3b7498d07af44a0fc4",
+    "tokenizer_config.json": "ccf223ba3d5b3cc7fa6c3bf451f3bb40557a5c92b0aa33f63d17802ff1a96fd9",
+    "training_config.json": "ef41196de95317621a18bfa2fba8d07e47bfe2665c4dc0ae7535cd81ff30ff33",
+    "training_history.json": "020e179d84972c2ba633366d2a5bcdce65258c20f22c93e3010bf06d2aef5225"
+  },
+  "limitations": [
+    "All complaint examples are synthetic.",
+    "Metrics do not estimate real citizen complaint performance.",
+    "Template-group split avoids same-frame crossing but lexical/context values are synthetic and can still share across partitions.",
+    "Raw softmax scores are not calibrated probabilities."
+  ]
+}

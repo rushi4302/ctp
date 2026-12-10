@@ -38,6 +38,7 @@ class _CreateReportScreenState extends ConsumerState<CreateReportScreen> {
   bool _trainingDataConsent = false;
   String? _selectedCategory;
   Map<String, dynamic>? _aiAnalysis;
+  AIAnalysisFailure? _aiAnalysisFailure;
 
   @override
   void initState() {
@@ -60,9 +61,7 @@ class _CreateReportScreenState extends ConsumerState<CreateReportScreen> {
   Future<void> _openCamera() async {
     try {
       final result = await Navigator.of(context).push<CivicCaptureResult>(
-        MaterialPageRoute(
-          builder: (context) => const CivicCameraScreen(),
-        ),
+        MaterialPageRoute(builder: (context) => const CivicCameraScreen()),
       );
 
       if (result != null && mounted) {
@@ -72,6 +71,8 @@ class _CreateReportScreenState extends ConsumerState<CreateReportScreen> {
           _captureTimestamp = result.captureTimestamp;
           _civicLocation = result.location;
           _locationError = null;
+          _aiAnalysis = null;
+          _aiAnalysisFailure = null;
         });
       }
     } catch (e) {
@@ -88,26 +89,61 @@ class _CreateReportScreenState extends ConsumerState<CreateReportScreen> {
 
   Future<void> _editLocation() async {
     final current = _civicLocation;
-    final latitude = TextEditingController(text: current?.latitude.toStringAsFixed(6) ?? '');
-    final longitude = TextEditingController(text: current?.longitude.toStringAsFixed(6) ?? '');
+    final latitude = TextEditingController(
+      text: current?.latitude.toStringAsFixed(6) ?? '',
+    );
+    final longitude = TextEditingController(
+      text: current?.longitude.toStringAsFixed(6) ?? '',
+    );
     final values = await showDialog<(double, double)>(
       context: context,
       builder: (dialogContext) => AlertDialog(
         title: const Text('Review report location'),
-        content: Column(mainAxisSize: MainAxisSize.min, children: [
-          const Text('Adjust the coordinates if the photo location is inaccurate.'),
-          const SizedBox(height: 16),
-          TextField(controller: latitude, keyboardType: const TextInputType.numberWithOptions(decimal: true, signed: true), decoration: const InputDecoration(labelText: 'Latitude')),
-          TextField(controller: longitude, keyboardType: const TextInputType.numberWithOptions(decimal: true, signed: true), decoration: const InputDecoration(labelText: 'Longitude')),
-        ]),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Text(
+              'Adjust the coordinates if the photo location is inaccurate.',
+            ),
+            const SizedBox(height: 16),
+            TextField(
+              controller: latitude,
+              keyboardType: const TextInputType.numberWithOptions(
+                decimal: true,
+                signed: true,
+              ),
+              decoration: const InputDecoration(labelText: 'Latitude'),
+            ),
+            TextField(
+              controller: longitude,
+              keyboardType: const TextInputType.numberWithOptions(
+                decimal: true,
+                signed: true,
+              ),
+              decoration: const InputDecoration(labelText: 'Longitude'),
+            ),
+          ],
+        ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Cancel')),
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: const Text('Cancel'),
+          ),
           FilledButton(
             onPressed: () {
               final lat = double.tryParse(latitude.text.trim());
               final lon = double.tryParse(longitude.text.trim());
-              if (lat == null || lon == null || lat < -90 || lat > 90 || lon < -180 || lon > 180) {
-                ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Enter valid latitude and longitude.')));
+              if (lat == null ||
+                  lon == null ||
+                  lat < -90 ||
+                  lat > 90 ||
+                  lon < -180 ||
+                  lon > 180) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    content: Text('Enter valid latitude and longitude.'),
+                  ),
+                );
                 return;
               }
               Navigator.pop(dialogContext, (lat, lon));
@@ -137,15 +173,23 @@ class _CreateReportScreenState extends ConsumerState<CreateReportScreen> {
     } catch (_) {
       if (!mounted) return;
       setState(() {
-        _civicLocation = current?.copyWith(latitude: values.$1, longitude: values.$2, address: '${values.$1.toStringAsFixed(6)}, ${values.$2.toStringAsFixed(6)}') ??
+        _civicLocation =
+            current?.copyWith(
+              latitude: values.$1,
+              longitude: values.$2,
+              address:
+                  '${values.$1.toStringAsFixed(6)}, ${values.$2.toStringAsFixed(6)}',
+            ) ??
             CivicLocationData(
               latitude: values.$1,
               longitude: values.$2,
               accuracy: 0,
               timestamp: DateTime.now(),
-              address: '${values.$1.toStringAsFixed(6)}, ${values.$2.toStringAsFixed(6)}',
+              address:
+                  '${values.$1.toStringAsFixed(6)}, ${values.$2.toStringAsFixed(6)}',
             );
-        _locationError = 'Address lookup unavailable; the selected coordinates were kept.';
+        _locationError =
+            'Address lookup unavailable; the selected coordinates were kept.';
         _isResolvingLocation = false;
       });
     }
@@ -153,7 +197,10 @@ class _CreateReportScreenState extends ConsumerState<CreateReportScreen> {
 
   Future<void> _pickFromGallery() async {
     try {
-      final image = await ImagePicker().pickImage(source: ImageSource.gallery, imageQuality: 85);
+      final image = await ImagePicker().pickImage(
+        source: ImageSource.gallery,
+        imageQuality: 85,
+      );
       if (image == null || !mounted) return;
       setState(() => _isSelectingPhoto = true);
       final bytes = await image.readAsBytes();
@@ -168,7 +215,8 @@ class _CreateReportScreenState extends ConsumerState<CreateReportScreen> {
       try {
         location = await _locationService.getCurrentLocation();
       } catch (_) {
-        locationError = 'Location unavailable. Set the issue coordinates before submitting.';
+        locationError =
+            'Location unavailable. Set the issue coordinates before submitting.';
       }
       if (!mounted) return;
       setState(() {
@@ -178,11 +226,15 @@ class _CreateReportScreenState extends ConsumerState<CreateReportScreen> {
         _civicLocation = location;
         _locationError = locationError;
         _isSelectingPhoto = false;
+        _aiAnalysis = null;
+        _aiAnalysisFailure = null;
       });
     } catch (error) {
       if (!mounted) return;
       setState(() => _isSelectingPhoto = false);
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Could not select photo: $error')));
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('Could not select photo: $error')));
     }
   }
 
@@ -198,12 +250,21 @@ class _CreateReportScreenState extends ConsumerState<CreateReportScreen> {
       if (!mounted) return;
       setState(() {
         _aiAnalysis = result;
+        _aiAnalysisFailure = null;
         _isAnalyzing = false;
       });
     } catch (error) {
       if (!mounted) return;
-      setState(() => _isAnalyzing = false);
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('AI analysis unavailable: $error')));
+      setState(() {
+        _aiAnalysis = null;
+        _aiAnalysisFailure = error is AIAnalysisFailure
+            ? error
+            : const AIAnalysisFailure(
+                AIAnalysisFailureKind.api,
+                'AI analysis failed. Please try again.',
+              );
+        _isAnalyzing = false;
+      });
     }
   }
 
@@ -213,7 +274,9 @@ class _CreateReportScreenState extends ConsumerState<CreateReportScreen> {
     if (_capturedImageBytes == null || _captureTimestamp == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Please capture a photo of the civic issue before submitting.'),
+          content: Text(
+            'Please capture a photo of the civic issue before submitting.',
+          ),
           backgroundColor: Colors.red,
         ),
       );
@@ -224,7 +287,10 @@ class _CreateReportScreenState extends ConsumerState<CreateReportScreen> {
     if (_civicLocation == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(_locationError ?? 'Location required. Please wait for GPS or retake photo.'),
+          content: Text(
+            _locationError ??
+                'Location required. Please wait for GPS or retake photo.',
+          ),
           backgroundColor: Colors.red,
         ),
       );
@@ -291,9 +357,7 @@ class _CreateReportScreenState extends ConsumerState<CreateReportScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.background,
-      appBar: AppBar(
-        title: const Text('Report Civic Issue'),
-      ),
+      appBar: AppBar(title: const Text('Report Civic Issue')),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(20.0),
         child: Form(
@@ -313,9 +377,19 @@ class _CreateReportScreenState extends ConsumerState<CreateReportScreen> {
                   child: TextButton.icon(
                     onPressed: _isResolvingLocation ? null : _editLocation,
                     icon: _isResolvingLocation
-                        ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
+                        ? const SizedBox(
+                            width: 16,
+                            height: 16,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
                         : const Icon(Icons.edit_location_alt_outlined),
-                    label: Text(_isResolvingLocation ? 'Resolving location…' : _civicLocation == null ? 'Set issue location' : 'Edit location'),
+                    label: Text(
+                      _isResolvingLocation
+                          ? 'Resolving location…'
+                          : _civicLocation == null
+                          ? 'Set issue location'
+                          : 'Edit location',
+                    ),
                   ),
                 ),
                 const SizedBox(height: 20),
@@ -326,36 +400,76 @@ class _CreateReportScreenState extends ConsumerState<CreateReportScreen> {
               const SizedBox(height: 16),
               DropdownButtonFormField<String?>(
                 value: _selectedCategory,
-                decoration: const InputDecoration(labelText: 'Issue category', border: OutlineInputBorder()),
+                decoration: const InputDecoration(
+                  labelText: 'Issue category',
+                  border: OutlineInputBorder(),
+                ),
                 items: const [
-                  DropdownMenuItem<String?>(value: null, child: Text('Use AI suggestion when available')),
-                  DropdownMenuItem<String?>(value: 'Pothole/Road Damage', child: Text('Pothole / road damage')),
-                  DropdownMenuItem<String?>(value: 'Garbage', child: Text('Garbage')),
-                  DropdownMenuItem<String?>(value: 'Water Leakage', child: Text('Water leakage')),
-                  DropdownMenuItem<String?>(value: 'Streetlight Issue', child: Text('Streetlight issue')),
-                  DropdownMenuItem<String?>(value: 'Drainage Problem', child: Text('Drainage problem')),
-                  DropdownMenuItem<String?>(value: 'Traffic Issue', child: Text('Traffic issue')),
-                  DropdownMenuItem<String?>(value: 'Other', child: Text('Other')),
+                  DropdownMenuItem<String?>(
+                    value: null,
+                    child: Text('Use AI suggestion when available'),
+                  ),
+                  DropdownMenuItem<String?>(
+                    value: 'Pothole/Road Damage',
+                    child: Text('Pothole / road damage'),
+                  ),
+                  DropdownMenuItem<String?>(
+                    value: 'Garbage',
+                    child: Text('Garbage'),
+                  ),
+                  DropdownMenuItem<String?>(
+                    value: 'Water Leakage',
+                    child: Text('Water leakage'),
+                  ),
+                  DropdownMenuItem<String?>(
+                    value: 'Streetlight Issue',
+                    child: Text('Streetlight issue'),
+                  ),
+                  DropdownMenuItem<String?>(
+                    value: 'Drainage Problem',
+                    child: Text('Drainage problem'),
+                  ),
+                  DropdownMenuItem<String?>(
+                    value: 'Traffic Issue',
+                    child: Text('Traffic issue'),
+                  ),
+                  DropdownMenuItem<String?>(
+                    value: 'Other',
+                    child: Text('Other'),
+                  ),
                 ],
                 onChanged: (value) => setState(() => _selectedCategory = value),
               ),
               const SizedBox(height: 12),
               OutlinedButton.icon(
-                onPressed: _capturedImageBytes == null || _isAnalyzing ? null : _analyzeWithAI,
+                onPressed: _capturedImageBytes == null || _isAnalyzing
+                    ? null
+                    : _analyzeWithAI,
                 icon: _isAnalyzing
-                    ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
+                    ? const SizedBox(
+                        width: 16,
+                        height: 16,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
                     : const Icon(Icons.auto_awesome_outlined),
-                label: Text(_isAnalyzing ? 'Analyzing image…' : 'Analyze photo with AI'),
+                label: Text(
+                  _isAnalyzing ? 'Analyzing image…' : 'Analyze photo with AI',
+                ),
               ),
               if (_aiAnalysis != null) _buildAiResult(_aiAnalysis!),
+              if (_aiAnalysisFailure != null)
+                _buildAiFailure(_aiAnalysisFailure!),
               const SizedBox(height: 16),
 
               CheckboxListTile(
                 contentPadding: EdgeInsets.zero,
                 value: _trainingDataConsent,
-                onChanged: (value) => setState(() => _trainingDataConsent = value ?? false),
+                onChanged: (value) =>
+                    setState(() => _trainingDataConsent = value ?? false),
                 controlAffinity: ListTileControlAffinity.leading,
-                title: const Text('Optional: allow de-identified use for AI improvement'),
+                title: const Text(
+                  'Optional: allow de-identified use for AI improvement',
+                ),
                 subtitle: const Text(
                   'If you agree, report text and AI predictions may be included in an admin-only export. '
                   'Photos are not included in this export. '
@@ -407,11 +521,19 @@ class _CreateReportScreenState extends ConsumerState<CreateReportScreen> {
                 style: ElevatedButton.styleFrom(
                   backgroundColor: Colors.black.withOpacity(0.75),
                   foregroundColor: Colors.white,
-                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 8,
+                  ),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(20),
+                  ),
                 ),
                 icon: const Icon(Icons.camera_alt, size: 16),
-                label: const Text('Retake Photo', style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold)),
+                label: const Text(
+                  'Retake Photo',
+                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold),
+                ),
               ),
             ),
           ],
@@ -459,7 +581,11 @@ class _CreateReportScreenState extends ConsumerState<CreateReportScreen> {
               OutlinedButton.icon(
                 onPressed: _isSelectingPhoto ? null : _pickFromGallery,
                 icon: _isSelectingPhoto
-                    ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
+                    ? const SizedBox(
+                        width: 16,
+                        height: 16,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
                     : const Icon(Icons.photo_library_outlined),
                 label: const Text('Choose from gallery'),
               ),
@@ -472,7 +598,9 @@ class _CreateReportScreenState extends ConsumerState<CreateReportScreen> {
 
   /// Displays structured metadata captured at the exact moment of photo creation.
   Widget _buildVerificationCard() {
-    final formattedTime = DateFormat('d MMM yyyy, hh:mm a').format(_captureTimestamp!);
+    final formattedTime = DateFormat(
+      'd MMM yyyy, hh:mm a',
+    ).format(_captureTimestamp!);
     final landmark = _civicLocation?.landmark;
     final area = _civicLocation?.displayArea;
     final city = _civicLocation?.displayCity;
@@ -559,7 +687,8 @@ class _CreateReportScreenState extends ConsumerState<CreateReportScreen> {
             value: area ?? 'Area not detected',
           ),
           const SizedBox(height: 8),
-          if (city != null && (area == null || area.toLowerCase() != city.toLowerCase())) ...[
+          if (city != null &&
+              (area == null || area.toLowerCase() != city.toLowerCase())) ...[
             _buildInfoRow(
               icon: Icons.location_city,
               iconColor: Colors.teal,
@@ -638,52 +767,163 @@ class _CreateReportScreenState extends ConsumerState<CreateReportScreen> {
   }
 
   Widget _buildAiResult(Map<String, dynamic> result) {
-    final category = result['suggested_category'] as String?;
+    final category =
+        (result['suggested_category'] ?? result['recommended_category'])
+            as String?;
     final confidence = (result['suggested_confidence'] as num?)?.toDouble();
     final confidenceCalibrated = result['confidence_calibrated'] == true;
     final processingTimeMs = (result['processing_time_ms'] as num?)?.toDouble();
-    final analysisKeys = [
-      'text_analysis',
-      'image_analysis',
-      'object_detection_analysis',
-    ];
-    final hasUnavailableCheck = analysisKeys.any((key) {
-      final check = result[key];
-      return check is Map &&
-          (check['available'] == false || check['status'] == 'unavailable');
-    });
+    final rawAvailability = result['available_models'];
+    final Map<String, String> availability;
+    if (rawAvailability is Map) {
+      availability = rawAvailability.map(
+        (key, value) => MapEntry(key.toString(), value.toString()),
+      );
+    } else {
+      // Keep the client readable against the previous API response shape
+      // during a rolling web/API deployment.
+      availability = {};
+      const legacyAnalysisKeys = {
+        'nlp': 'text_analysis',
+        'tflite': 'image_analysis',
+        'yolo': 'object_detection_analysis',
+      };
+      for (final entry in legacyAnalysisKeys.entries) {
+        final analysis = result[entry.value];
+        if (analysis is Map) {
+          availability[entry.key] =
+              analysis['status']?.toString() ??
+              (analysis['available'] == true ? 'available' : 'unavailable');
+        }
+      }
+    }
+    final requestedStatuses = availability.entries
+        .where((entry) => entry.value != 'not_requested')
+        .toList();
+    final availableCount = requestedStatuses
+        .where((entry) => entry.value == 'available')
+        .length;
+    final unavailable = requestedStatuses
+        .where((entry) => entry.value == 'unavailable')
+        .map(
+          (entry) => switch (entry.key) {
+            'nlp' => 'Text classifier',
+            'tflite' => 'Image classifier',
+            'yolo' => 'Object detector',
+            _ => 'AI check',
+          },
+        )
+        .toList();
     final detectionResult = result['object_detection_analysis'];
-    final detections = detectionResult is Map && detectionResult['available'] == true
+    final detections =
+        detectionResult is Map && detectionResult['available'] == true
         ? (detectionResult['detections'] as List? ?? const [])
         : const [];
+    final heading = category != null
+        ? unavailable.isEmpty
+              ? 'AI prediction: $category'
+              : 'Partial AI analysis: $category'
+        : availableCount == 0
+        ? 'AI models unavailable'
+        : 'Analysis completed without a supported category prediction';
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(14),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(category == null ? 'No AI prediction available' : 'AI prediction: $category', style: const TextStyle(fontWeight: FontWeight.bold)),
-          if (processingTimeMs != null)
-            Text('AI model processing time: ${processingTimeMs.toStringAsFixed(1)} ms.'),
-          if (hasUnavailableCheck)
-            const Text('Some AI checks could not run. Review the complaint details and category manually.'),
-          if (confidence != null && confidenceCalibrated) Text('Model confidence ${(confidence * 100).toStringAsFixed(1)}% (not model accuracy).')
-          else if (confidence != null) const Text('The model score has not been calibrated against independent test data.'),
-          const Text('This is an unverified suggestion; review the category before submitting.'),
-          if (detections.isNotEmpty) ...[
-            const SizedBox(height: 8),
-            const Text('Detected visual evidence (review manually):', style: TextStyle(fontWeight: FontWeight.w600)),
-            for (final detection in detections.take(5))
-              if (detection is Map)
-                Text('${detection['label'] ?? 'Object'} · ${(((detection['confidence'] as num?)?.toDouble() ?? 0) * 100).toStringAsFixed(1)}%'),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(heading, style: const TextStyle(fontWeight: FontWeight.bold)),
+            if (processingTimeMs != null && availableCount > 0)
+              Text(
+                'Server-side analysis: ${processingTimeMs.toStringAsFixed(1)} ms. This excludes network delay.',
+              ),
+            if (unavailable.isNotEmpty)
+              Text(
+                'Unavailable checks: ${unavailable.join(', ')}. Review the complaint and selected category manually.',
+              ),
+            if (availableCount == 0)
+              const Text(
+                'The requested AI checks are unavailable. You can still submit the complaint; your selected category will not be changed.',
+              ),
+            if (result['model_agreement'] == 'disagreement')
+              const Text(
+                'The available models disagree. Review the complaint and category manually.',
+              ),
+            if (confidence != null && confidenceCalibrated)
+              Text(
+                'Model confidence ${(confidence * 100).toStringAsFixed(1)}% (not model accuracy).',
+              )
+            else if (confidence != null)
+              const Text(
+                'The model score has not been calibrated against independent test data.',
+              ),
+            const Text(
+              'This is an unverified suggestion; review the category before submitting.',
+            ),
+            if (detections.isNotEmpty) ...[
+              const SizedBox(height: 8),
+              const Text(
+                'Detected visual evidence (review manually):',
+                style: TextStyle(fontWeight: FontWeight.w600),
+              ),
+              for (final detection in detections.take(5))
+                if (detection is Map)
+                  Text(
+                    '${detection['label'] ?? 'Object'} · ${(((detection['confidence'] as num?)?.toDouble() ?? 0) * 100).toStringAsFixed(1)}%',
+                  ),
+            ],
+            if (category != null)
+              Align(
+                alignment: Alignment.centerRight,
+                child: TextButton(
+                  onPressed: () => setState(() => _selectedCategory = category),
+                  child: const Text('Use suggestion'),
+                ),
+              ),
           ],
-          if (category != null)
-            Align(
-              alignment: Alignment.centerRight,
-              child: TextButton(
-                onPressed: () => setState(() => _selectedCategory = category),
-                child: const Text('Use suggestion'),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildAiFailure(AIAnalysisFailure failure) {
+    final title = switch (failure.kind) {
+      AIAnalysisFailureKind.invalidImage => 'Invalid image',
+      AIAnalysisFailureKind.network => 'AI service connection failed',
+      AIAnalysisFailureKind.api => 'AI analysis request failed',
+    };
+    final icon = switch (failure.kind) {
+      AIAnalysisFailureKind.invalidImage => Icons.broken_image_outlined,
+      AIAnalysisFailureKind.network => Icons.wifi_off_outlined,
+      AIAnalysisFailureKind.api => Icons.cloud_off_outlined,
+    };
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Icon(icon, color: AppColors.primary),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: const TextStyle(fontWeight: FontWeight.bold),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(failure.message),
+                  const SizedBox(height: 4),
+                  const Text(
+                    'Your selected category is unchanged. You can still submit the complaint.',
+                  ),
+                ],
               ),
             ),
-        ]),
+          ],
+        ),
       ),
     );
   }
@@ -702,7 +942,10 @@ class _CreateReportScreenState extends ConsumerState<CreateReportScreen> {
           ? const SizedBox(
               height: 22,
               width: 22,
-              child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.white),
+              child: CircularProgressIndicator(
+                strokeWidth: 2.5,
+                color: Colors.white,
+              ),
             )
           : const Text(
               'Submit Civic Report',

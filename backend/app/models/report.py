@@ -10,8 +10,11 @@ from sqlalchemy import (
     String,
     Text,
     UniqueConstraint,
+    func,
     false,
+    or_,
 )
+from sqlalchemy.ext.hybrid import hybrid_property
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.constants import (
@@ -96,10 +99,18 @@ class CivicIssue(Base):
         order_by="CivicIssueStatusLog.created_at.asc()",
     )
 
-    @property
+    @hybrid_property
     def is_synthetic(self) -> bool:
-        """Keep the existing title marker as internal synthetic-record metadata."""
-        return self.title.startswith("[SYNTHETIC DEMO")
+        """Recognize explicit synthetic title markers and test-only locality labels."""
+        locality = (self.locality or "").strip().casefold()
+        return self.title.startswith("[SYNTHETIC DEMO") or locality.startswith("synthetic ")
+
+    @is_synthetic.expression
+    def is_synthetic(cls):
+        return or_(
+            cls.title.startswith("[SYNTHETIC DEMO"),
+            func.lower(func.coalesce(cls.locality, "")).startswith("synthetic "),
+        )
 
 
 class CivicIssueStatusLog(Base):

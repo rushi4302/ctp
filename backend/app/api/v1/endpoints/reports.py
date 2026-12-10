@@ -16,6 +16,7 @@ from fastapi import (
     UploadFile,
     status,
 )
+from PIL import Image, UnidentifiedImageError
 from sqlalchemy.orm import Session
 
 from app.core.constants import ReportSeverity, ReportStatus
@@ -311,7 +312,20 @@ async def analyze_report_ai(
 
         file = form.get("image")
         if hasattr(file, "filename") and getattr(file, "filename", None):
-            image_bytes = await file.read()
+            image_bytes = await file.read(settings.max_upload_size_bytes + 1)
+            if len(image_bytes) > settings.max_upload_size_bytes:
+                raise HTTPException(
+                    status_code=status.HTTP_413_CONTENT_TOO_LARGE,
+                    detail="The image is too large to analyze. Choose a smaller image.",
+                )
+            try:
+                with Image.open(io.BytesIO(image_bytes)) as uploaded_image:
+                    uploaded_image.verify()
+            except (UnidentifiedImageError, OSError, SyntaxError, ValueError, Image.DecompressionBombError) as exc:
+                raise HTTPException(
+                    status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+                    detail="The selected file is not a valid, readable image.",
+                ) from exc
 
     else:
         try:

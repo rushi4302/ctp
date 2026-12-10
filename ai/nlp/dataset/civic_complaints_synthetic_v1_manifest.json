@@ -1,0 +1,67 @@
+{
+  "dataset": "civic_complaints_synthetic_v1",
+  "is_synthetic": true,
+  "source": "Deterministic local template and context generation; no citizen submissions or external dataset used.",
+  "seed": 42017,
+  "total_examples": 2450,
+  "labels": [
+    "Pothole",
+    "Garbage",
+    "Streetlight",
+    "Drainage / Sewage",
+    "Flooding / Waterlogging",
+    "Road damage",
+    "Other civic issues"
+  ],
+  "language_counts_per_label": {
+    "Pothole": {
+      "en": 116,
+      "hi": 117,
+      "hinglish": 117
+    },
+    "Garbage": {
+      "en": 116,
+      "hi": 117,
+      "hinglish": 117
+    },
+    "Streetlight": {
+      "en": 116,
+      "hi": 117,
+      "hinglish": 117
+    },
+    "Drainage / Sewage": {
+      "en": 116,
+      "hi": 117,
+      "hinglish": 117
+    },
+    "Flooding / Waterlogging": {
+      "en": 116,
+      "hi": 117,
+      "hinglish": 117
+    },
+    "Road damage": {
+      "en": 116,
+      "hi": 117,
+      "hinglish": 117
+    },
+    "Other civic issues": {
+      "en": 116,
+      "hi": 117,
+      "hinglish": 117
+    }
+  },
+  "split_counts": {
+    "test": 252,
+    "train": 1953,
+    "validation": 245
+  },
+  "split_method": "Group split by label-language-template frame: frames 00-07 train, 08 validation, 09 test; no group crosses splits.",
+  "exact_duplicates": 0,
+  "near_duplicate_review": {
+    "method": "SequenceMatcher character similarity, compared within each label-language pair; train-to-held-out and within validation/test partitions.",
+    "max_train_to_heldout_similarity": 0.8459,
+    "max_within_validation_or_test_similarity": 0.8357,
+    "interpretation": "Synthetic template groups do not cross splits. Lexical/context words are reused across partitions, so this is held-out synthetic evaluation, not an independent real-world estimate."
+  },
+  "sha256": "53dd0be3c17fc10d762c38bf1821811e5f79dee365dc4f601c90a132b9e140d1"
+}

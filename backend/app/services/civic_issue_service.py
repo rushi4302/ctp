@@ -49,9 +49,13 @@ SEVERITY_WEIGHTS = {
 STOP_WORDS = {
     "a", "an", "the", "and", "or", "in", "on", "at", "to", "for", "of",
     "with", "is", "was", "are", "near", "by", "road", "street", "area",
-    "please", "fix", "here", "there", "very", "big", "small"
+    "please", "fix", "here", "there", "very", "big", "small",
+    # Common Hindi/Hinglish function words. Keep issue nouns such as "sadak",
+    # "gaddha", "naali", and "kachra" available to the rule matcher.
+    "hai", "hain", "tha", "thi", "the", "ke", "ka", "ki", "ko",
+    "se", "mein", "me", "par", "pe", "aur", "kaafi", "bahut",
+    "koi", "ye", "yah", "woh", "vo", "kripya", "please",
 }
-
 
 class CivicIssueService:
     @staticmethod
@@ -90,7 +94,10 @@ class CivicIssueService:
         """Tokenize text into lowercase alphanumeric words, filtering out short/stopwords."""
         if not text:
             return set()
-        words = re.findall(r"[a-z0-9]+", text.lower())
+        # Unicode word runs retain Devanagari and other scripts, allowing the
+        # deterministic fallback to work for Hindi instead of silently
+        # producing an empty token set.
+        words = re.findall(r"[^\W_]+", text.casefold(), flags=re.UNICODE)
         return {w for w in words if len(w) >= 3 and w not in STOP_WORDS}
 
     @classmethod
@@ -885,8 +892,14 @@ class CivicIssueService:
         citizen submissions (reports) and unique civic issues.
         """
         # Active reports only
-        rep_query = db.query(Report).filter(Report.moderation_status == ModerationStatus.ACTIVE.value)
-        issue_query = db.query(CivicIssue).filter(CivicIssue.report_count > 0)
+        rep_query = db.query(Report).filter(
+            Report.moderation_status == ModerationStatus.ACTIVE.value,
+            ~Report.civic_issue.has(CivicIssue.is_synthetic),
+        )
+        issue_query = db.query(CivicIssue).filter(
+            CivicIssue.report_count > 0,
+            ~CivicIssue.is_synthetic,
+        )
 
         if ward and ward.strip():
             rep_query = rep_query.filter(Report.ward == ward.strip())
@@ -978,7 +991,7 @@ class CivicIssueService:
             "locality_distribution": locality_breakdown,
             "ward_distribution": ward_breakdown,
             "multi_report_issues_count": multi_report_issues,
-            "data_notice": "Development/test database. Metrics may include synthetic test records and are not official municipal data.",
+            "data_notice": "Public metrics exclude records marked as synthetic demonstrations. The Civic Health Score is a project-defined measure, not an official municipal rating.",
         }
 
     @classmethod
@@ -1003,7 +1016,10 @@ class CivicIssueService:
         measured as a share of issues. Fewer than five active issues returns
         INSUFFICIENT_DATA instead of a numeric score.
         """
-        issue_query = db.query(CivicIssue).filter(CivicIssue.report_count > 0)
+        issue_query = db.query(CivicIssue).filter(
+            CivicIssue.report_count > 0,
+            ~CivicIssue.is_synthetic,
+        )
         if ward and ward.strip():
             issue_query = issue_query.filter(CivicIssue.ward == ward.strip())
         if locality and locality.strip():
@@ -1019,8 +1035,8 @@ class CivicIssueService:
                 "total_issues_analyzed": total_issues,
                 "components": {},
                 "data_notice": (
-                    f"Insufficient data for a Civic Health Index: {total_issues} active issues; "
-                    "at least 5 are required. Development/test records are not official municipal data."
+                    f"Insufficient data for a Civic Health Index: {total_issues} active non-synthetic issues; "
+                    "at least 5 are required. Synthetic demonstration records are excluded."
                 ),
             }
 

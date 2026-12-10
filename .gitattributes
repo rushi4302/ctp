@@ -1,1 +1,1 @@
-*.pdf binary
+ai/nlp/dataset/*.csv text eol=crlf

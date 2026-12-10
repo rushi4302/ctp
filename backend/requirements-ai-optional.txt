@@ -2,4 +2,10 @@
 # Model files are not downloaded by the backend and must be installed separately.
 PyYAML>=6,<7
 sentence-transformers>=3.0,<6
-ultralytics>=8.2,<9
+# Pair used by the existing YOLOv8 training/inference artifacts; keeping the
+# Torch/TorchVision pair explicit avoids the previously observed NMS mismatch.
+torch==2.7.0
+torchvision==0.22.0
+ultralytics==8.3.0
+# LiteRT runtime used by the bundled TFLite classifier (TensorFlow fallback is optional).
+ai-edge-litert>=2.3,<3

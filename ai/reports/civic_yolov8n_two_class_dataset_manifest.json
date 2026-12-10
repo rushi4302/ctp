@@ -1,0 +1,2721 @@
+{
+  "source": "pLitterStreet, Zenodo record 8288500, CC BY 4.0",
+  "source_images_in_archive": 13064,
+  "source_annotations": 79101,
+  "source_categories": {
+    "1": "litter",
+    "2": "pile",
+    "3": "face mask",
+    "4": "trash bin",
+    "5": "plastic bag",
+    "6": "bottle",
+    "7": "cup",
+    "8": "rope",
+    "9": "sachet",
+    "10": "straw"
+  },
+  "included_litter_categories": [
+    "bottle",
+    "cup",
+    "litter",
+    "pile",
+    "plastic bag",
+    "rope",
+    "sachet",
+    "straw"
+  ],
+  "excluded_categories": [
+    "face mask",
+    "trash bin"
+  ],
+  "class_mapping": {
+    "pothole": 0,
+    "litter_categories_to_garbage": 1
+  },
+  "split_method": "Seed 42; 60/20/20 split by parent folder group, then round-robin sampling within groups. Published split files were not used because their groups overlap.",
+  "split_group_counts": {
+    "train": 91,
+    "val": 31,
+    "test": 30
+  },
+  "plitterstreet_selected": {
+    "train": {
+      "positive_images": 210,
+      "background_images": 78,
+      "images_total": 288,
+      "boxes": 816
+    },
+    "val": {
+      "positive_images": 50,
+      "background_images": 13,
+      "images_total": 63,
+      "boxes": 159
+    },
+    "test": {
+      "positive_images": 50,
+      "background_images": 40,
+      "images_total": 90,
+      "boxes": 160
+    }
+  },
+  "pothole_source": "Existing local civic_yolo_pothole split copied unchanged; source capture groups unavailable, test split previously viewed/evaluated. Pothole training image grouping was unavailable; its prior test split was already seen, so combined test metrics are exploratory.",
+  "output": "/private/tmp/ctp-civic-multiclass",
+  "excluded_near_duplicate_source_image_ids": [
+    5977,
+    6092
+  ],
+  "selected_source_images": {
+    "train": [
+      {
+        "source_image_id": 5768,
+        "source_path": "/datasets/Taladthai_2021/GX034430/Taladthai_2021_GX034430_181.jpg",
+        "source_file_name": "Taladthai_2021_GX034430_181.jpg",
+        "local_file": "images/train/002c0710040f.jpg"
+      },
+      {
+        "source_image_id": 6848,
+        "source_path": "/datasets/Rangsit_2021/GX094614/Rangsit_2021_GX094614_319.jpg",
+        "source_file_name": "Rangsit_2021_GX094614_319.jpg",
+        "local_file": "images/train/0049f4a9abd4.jpg"
+      },
+      {
+        "source_image_id": 4917,
+        "source_path": "/datasets/Taladthai_2021/GX044429/Taladthai_2021_GX044429_075.jpg",
+        "source_file_name": "Taladthai_2021_GX044429_075.jpg",
+        "local_file": "images/train/006e06d0af0c.jpg"
+      },
+      {
+        "source_image_id": 53822,
+        "source_path": "/datasets/Chiangrai_2021/GH010145/FPN/Chiangrai_2021_GH010145_445.jpg",
+        "source_file_name": "Chiangrai_2021_GH010145_445.jpg",
+        "local_file": "images/train/00c3b873b265.jpg"
+      },
+      {
+        "source_image_id": 7996,
+        "source_path": "/datasets/Rangsit_2021/GX034613/Rangsit_2021_GX034613_261.jpg",
+        "source_file_name": "Rangsit_2021_GX034613_261.jpg",
+        "local_file": "images/train/0154ce65af5f.jpg"
+      },
+      {
+        "source_image_id": 13752,
+        "source_path": "/datasets/Rangsit_2021/GX014614/Rangsit_2021_GX014614_261.jpg",
+        "source_file_name": "Rangsit_2021_GX014614_261.jpg",
+        "local_file": "images/train/01e2b757f2e4.jpg"
+      },
+      {
+        "source_image_id": 11546,
+        "source_path": "/datasets/Rangsit_2021/GX164613/Rangsit_2021_GX164613_164.jpg",
+        "source_file_name": "Rangsit_2021_GX164613_164.jpg",
+        "local_file": "images/train/037e79edc2ee.jpg"
+      },
+      {
+        "source_image_id": 6944,
+        "source_path": "/datasets/Rangsit_2021/GX244613/Rangsit_2021_GX244613_89.jpg",
+        "source_file_name": "Rangsit_2021_GX244613_89.jpg",
+        "local_file": "images/train/04572db82213.jpg"
+      },
+      {
+        "source_image_id": 47487,
+        "source_path": "/datasets/Chiangrai_2021/GH010124/Chiangrai_2021_GH010124_228.jpg",
+        "source_file_name": "Chiangrai_2021_GH010124_228.jpg",
+        "local_file": "images/train/057278368144.jpg"
+      },
+      {
+        "source_image_id": 3697,
+        "source_path": "/datasets/Taladthai_2021/GX054429/Taladthai_2021_GX054429_122.jpg",
+        "source_file_name": "Taladthai_2021_GX054429_122.jpg",
+        "local_file": "images/train/05bb0a4db8d4.jpg"
+      },
+      {
+        "source_image_id": 47432,
+        "source_path": "/datasets/Chiangrai_2021/GH020135/Chiangrai_2021_GH020135_133.jpg",
+        "source_file_name": "Chiangrai_2021_GH020135_133.jpg",
+        "local_file": "images/train/068e69508f39.jpg"
+      },
+      {
+        "source_image_id": 4806,
+        "source_path": "/datasets/Taladthai_2021/GX014429/Taladthai_2021_GX014429_014.jpg",
+        "source_file_name": "Taladthai_2021_GX014429_014.jpg",
+        "local_file": "images/train/0750cd326e58.jpg"
+      },
+      {
+        "source_image_id": 47214,
+        "source_path": "/datasets/Chiangrai_2021/GH020116/Chiangrai_2021_GH020116_282.jpg",
+        "source_file_name": "Chiangrai_2021_GH020116_282.jpg",
+        "local_file": "images/train/0985635025e7.jpg"
+      },
+      {
+        "source_image_id": 47639,
+        "source_path": "/datasets/Chiangrai_2021/GH010145/Chiangrai_2021_GH010145_134.jpg",
+        "source_file_name": "Chiangrai_2021_GH010145_134.jpg",
+        "local_file": "images/train/0a7fe9ef2367.jpg"
+      },
+      {
+        "source_image_id": 63285,
+        "source_path": "/datasets/Hanwella_2022/GX010105_441.jpg",
+        "source_file_name": "Hanwella_2022_GX010105_441.jpg",
+        "local_file": "images/train/0b633a1a2ee8.jpg"
+      },
+      {
+        "source_image_id": 9494,
+        "source_path": "/datasets/Rangsit_2021/GX084613/Rangsit_2021_GX084613_255.jpg",
+        "source_file_name": "Rangsit_2021_GX084613_255.jpg",
+        "local_file": "images/train/0bf89d194c1c.jpg"
+      },
+      {
+        "source_image_id": 47584,
+        "source_path": "/datasets/Chiangrai_2021/GH010119/Chiangrai_2021_GH010119_287.jpg",
+        "source_file_name": "Chiangrai_2021_GH010119_287.jpg",
+        "local_file": "images/train/0d3c77c82a37.jpg"
+      },
+      {
+        "source_image_id": 47205,
+        "source_path": "/datasets/Chiangrai_2021/GH010122/Chiangrai_2021_GH010122_244.jpg",
+        "source_file_name": "Chiangrai_2021_GH010122_244.jpg",
+        "local_file": "images/train/0d4c030e802d.jpg"
+      },
+      {
+        "source_image_id": 9930,
+        "source_path": "/datasets/Rangsit_2021/GX124614/Rangsit_2021_GX124614_103.jpg",
+        "source_file_name": "Rangsit_2021_GX124614_103.jpg",
+        "local_file": "images/train/0d55d23a2a5e.jpg"
+      },
+      {
+        "source_image_id": 62732,
+        "source_path": "/datasets/Mawanella_2022/GX010145_335.jpg",
+        "source_file_name": "Mawanella_2022_GX010145_335.jpg",
+        "local_file": "images/train/0e1d5c973754.jpg"
+      },
+      {
+        "source_image_id": 3722,
+        "source_path": "/datasets/Taladthai_2021/GX054429/Taladthai_2021_GX054429_175.jpg",
+        "source_file_name": "Taladthai_2021_GX054429_175.jpg",
+        "local_file": "images/train/0e2b49fbb92e.jpg"
+      },
+      {
+        "source_image_id": 47013,
+        "source_path": "/datasets/Chiangrai_2021/GH010110/Chiangrai_2021_GH010110_219.jpg",
+        "source_file_name": "Chiangrai_2021_GH010110_219.jpg",
+        "local_file": "images/train/0e6e91ff2b94.jpg"
+      },
+      {
+        "source_image_id": 47545,
+        "source_path": "/datasets/Chiangrai_2021/GH020111/Chiangrai_2021_GH020111_174.jpg",
+        "source_file_name": "Chiangrai_2021_GH020111_174.jpg",
+        "local_file": "images/train/0eb6b185e294.jpg"
+      },
+      {
+        "source_image_id": 47295,
+        "source_path": "/datasets/Chiangrai_2021/GH020105/Chiangrai_2021_GH020105_103.jpg",
+        "source_file_name": "Chiangrai_2021_GH020105_103.jpg",
+        "local_file": "images/train/0ef10589015e.jpg"
+      },
+      {
+        "source_image_id": 47862,
+        "source_path": "/datasets/Chiangrai_2021/GH010102/FPN/Chiangrai_2021_GH010102_171.jpg",
+        "source_file_name": "Chiangrai_2021_GH010102_171.jpg",
+        "local_file": "images/train/0f5ba308bf71.jpg"
+      },
+      {
+        "source_image_id": 6852,
+        "source_path": "/datasets/Rangsit_2021/GX094614/Rangsit_2021_GX094614_77.jpg",
+        "source_file_name": "Rangsit_2021_GX094614_77.jpg",
+        "local_file": "images/train/0f7f8906834a.jpg"
+      },
+      {
+        "source_image_id": 7633,
+        "source_path": "/datasets/Rangsit_2021/GX084614/Rangsit_2021_GX084614_23.jpg",
+        "source_file_name": "Rangsit_2021_GX084614_23.jpg",
+        "local_file": "images/train/0fde07ad2a69.jpg"
+      },
+      {
+        "source_image_id": 62654,
+        "source_path": "/datasets/Ubon_2022/GH010238_157.jpg",
+        "source_file_name": "Ubon_2022_GH010238_157.jpg",
+        "local_file": "images/train/10a135a8c4b2.jpg"
+      },
+      {
+        "source_image_id": 6853,
+        "source_path": "/datasets/Rangsit_2021/GX094614/Rangsit_2021_GX094614_104.jpg",
+        "source_file_name": "Rangsit_2021_GX094614_104.jpg",
+        "local_file": "images/train/10b92699d20b.jpg"
+      },
+      {
+        "source_image_id": 557,
+        "source_path": "/datasets/Mekong_2020/ATT119_F6E0C5EA-FA67-4E23-857A-478B789848A4.jpeg",
+        "source_file_name": "ATT119_F6E0C5EA-FA67-4E23-857A-478B789848A4.jpeg",
+        "local_file": "images/train/10bf331d4247.jpeg"
+      },
+      {
+        "source_image_id": 6901,
+        "source_path": "/datasets/Rangsit_2021/GX094614/Rangsit_2021_GX094614_316.jpg",
+        "source_file_name": "Rangsit_2021_GX094614_316.jpg",
+        "local_file": "images/train/10ccd628b19a.jpg"
+      },
+      {
+        "source_image_id": 8880,
+        "source_path": "/datasets/Rangsit_2021/GX104614/Rangsit_2021_GX104614_92.jpg",
+        "source_file_name": "Rangsit_2021_GX104614_92.jpg",
+        "local_file": "images/train/10ff11d6dd23.jpg"
+      },
+      {
+        "source_image_id": 47473,
+        "source_path": "/datasets/Chiangrai_2021/GH010124/Chiangrai_2021_GH010124_188.jpg",
+        "source_file_name": "Chiangrai_2021_GH010124_188.jpg",
+        "local_file": "images/train/115110c41b08.jpg"
+      },
+      {
+        "source_image_id": 46617,
+        "source_path": "/datasets/Chiangrai_2021/GH010102/Chiangrai_2021_GH010102_316.jpg",
+        "source_file_name": "Chiangrai_2021_GH010102_316.jpg",
+        "local_file": "images/train/11595733c231.jpg"
+      },
+      {
+        "source_image_id": 13156,
+        "source_path": "/datasets/Rangsit_2021/GX104613/Rangsit_2021_GX104613_241.jpg",
+        "source_file_name": "Rangsit_2021_GX104613_241.jpg",
+        "local_file": "images/train/142a656df566.jpg"
+      },
+      {
+        "source_image_id": 47673,
+        "source_path": "/datasets/Chiangrai_2021/GH020126/Chiangrai_2021_GH020126_355.jpg",
+        "source_file_name": "Chiangrai_2021_GH020126_355.jpg",
+        "local_file": "images/train/14cfdf9ac133.jpg"
+      },
+      {
+        "source_image_id": 8855,
+        "source_path": "/datasets/Rangsit_2021/GX104614/Rangsit_2021_GX104614_168.jpg",
+        "source_file_name": "Rangsit_2021_GX104614_168.jpg",
+        "local_file": "images/train/14e481aefb83.jpg"
+      },
+      {
+        "source_image_id": 8800,
+        "source_path": "/datasets/Rangsit_2021/GX104614/Rangsit_2021_GX104614_65.jpg",
+        "source_file_name": "Rangsit_2021_GX104614_65.jpg",
+        "local_file": "images/train/15d336c1eba8.jpg"
+      },
+      {
+        "source_image_id": 12205,
+        "source_path": "/datasets/Rangsit_2021/GX184613/Rangsit_2021_GX184613_240.jpg",
+        "source_file_name": "Rangsit_2021_GX184613_240.jpg",
+        "local_file": "images/train/15ed64fe966d.jpg"
+      },
+      {
+        "source_image_id": 14526,
+        "source_path": "/datasets/Rangsit_2021/GX034614/Rangsit_2021_GX034614_174.jpg",
+        "source_file_name": "Rangsit_2021_GX034614_174.jpg",
+        "local_file": "images/train/16ddf6747535.jpg"
+      },
+      {
+        "source_image_id": 47207,
+        "source_path": "/datasets/Chiangrai_2021/GH010122/Chiangrai_2021_GH010122_31.jpg",
+        "source_file_name": "Chiangrai_2021_GH010122_31.jpg",
+        "local_file": "images/train/1762b8950713.jpg"
+      },
+      {
+        "source_image_id": 47186,
+        "source_path": "/datasets/Chiangrai_2021/GH010101/Chiangrai_2021_GH010101_277.jpg",
+        "source_file_name": "Chiangrai_2021_GH010101_277.jpg",
+        "local_file": "images/train/1849df60ad6c.jpg"
+      },
+      {
+        "source_image_id": 14045,
+        "source_path": "/datasets/Rangsit_2021/GX194613/Rangsit_2021_GX194613_298.jpg",
+        "source_file_name": "Rangsit_2021_GX194613_298.jpg",
+        "local_file": "images/train/19b1ebbefb5c.jpg"
+      },
+      {
+        "source_image_id": 5991,
+        "source_path": "/datasets/Taladthai_2021/GX034430/Taladthai_2021_GX034430_108.jpg",
+        "source_file_name": "Taladthai_2021_GX034430_108.jpg",
+        "local_file": "images/train/19caa41cfaa4.jpg"
+      },
+      {
+        "source_image_id": 47014,
+        "source_path": "/datasets/Chiangrai_2021/GH010110/Chiangrai_2021_GH010110_241.jpg",
+        "source_file_name": "Chiangrai_2021_GH010110_241.jpg",
+        "local_file": "images/train/19f3e8b87bf4.jpg"
+      },
+      {
+        "source_image_id": 47774,
+        "source_path": "/datasets/Chiangrai_2021/GH020103/Chiangrai_2021_GH020103_35.jpg",
+        "source_file_name": "Chiangrai_2021_GH020103_35.jpg",
+        "local_file": "images/train/1ad03aeefe1f.jpg"
+      },
+      {
+        "source_image_id": 9318,
+        "source_path": "/datasets/Rangsit_2021/GX054614/Rangsit_2021_GX054614_15.jpg",
+        "source_file_name": "Rangsit_2021_GX054614_15.jpg",
+        "local_file": "images/train/1b9664d7c8b0.jpg"
+      },
+      {
+        "source_image_id": 47418,
+        "source_path": "/datasets/Chiangrai_2021/GH010128/Chiangrai_2021_GH010128_121.jpg",
+        "source_file_name": "Chiangrai_2021_GH010128_121.jpg",
+        "local_file": "images/train/1bf28cd14613.jpg"
+      },
+      {
+        "source_image_id": 53604,
+        "source_path": "/datasets/Chiangrai_2021/GH010143/FPN/Chiangrai_2021_GH010143_12.jpg",
+        "source_file_name": "Chiangrai_2021_GH010143_12.jpg",
+        "local_file": "images/train/1f2bc141428c.jpg"
+      },
+      {
+        "source_image_id": 47351,
+        "source_path": "/datasets/Chiangrai_2021/GH010143/Chiangrai_2021_GH010143_460.jpg",
+        "source_file_name": "Chiangrai_2021_GH010143_460.jpg",
+        "local_file": "images/train/1f95abb8c338.jpg"
+      },
+      {
+        "source_image_id": 9900,
+        "source_path": "/datasets/Rangsit_2021/GX124614/Rangsit_2021_GX124614_17.jpg",
+        "source_file_name": "Rangsit_2021_GX124614_17.jpg",
+        "local_file": "images/train/20d69d981fcb.jpg"
+      },
+      {
+        "source_image_id": 47663,
+        "source_path": "/datasets/Chiangrai_2021/GH020126/Chiangrai_2021_GH020126_363.jpg",
+        "source_file_name": "Chiangrai_2021_GH020126_363.jpg",
+        "local_file": "images/train/218ed6478b46.jpg"
+      },
+      {
+        "source_image_id": 13650,
+        "source_path": "/datasets/Rangsit_2021/GX064614/Rangsit_2021_GX064614_213.jpg",
+        "source_file_name": "Rangsit_2021_GX064614_213.jpg",
+        "local_file": "images/train/21d282d752f4.jpg"
+      },
+      {
+        "source_image_id": 48373,
+        "source_path": "/datasets/Chiangrai_2021/GH010119/FPN/Chiangrai_2021_GH010119_121.jpg",
+        "source_file_name": "Chiangrai_2021_GH010119_121.jpg",
+        "local_file": "images/train/2201d751c2d9.jpg"
+      },
+      {
+        "source_image_id": 4567,
+        "source_path": "/datasets/Taladthai_2021/GX014429/Taladthai_2021_GX014429_216.jpg",
+        "source_file_name": "Taladthai_2021_GX014429_216.jpg",
+        "local_file": "images/train/225343a971fc.jpg"
+      },
+      {
+        "source_image_id": 5798,
+        "source_path": "/datasets/Taladthai_2021/GX034430/Taladthai_2021_GX034430_277.jpg",
+        "source_file_name": "Taladthai_2021_GX034430_277.jpg",
+        "local_file": "images/train/22e9f5f4d00d.jpg"
+      },
+      {
+        "source_image_id": 9898,
+        "source_path": "/datasets/Rangsit_2021/GX124614/Rangsit_2021_GX124614_117.jpg",
+        "source_file_name": "Rangsit_2021_GX124614_117.jpg",
+        "local_file": "images/train/235802c134dd.jpg"
+      },
+      {
+        "source_image_id": 7611,
+        "source_path": "/datasets/Rangsit_2021/GX084614/Rangsit_2021_GX084614_34.jpg",
+        "source_file_name": "Rangsit_2021_GX084614_34.jpg",
+        "local_file": "images/train/236f79b66fcb.jpg"
+      },
+      {
+        "source_image_id": 3846,
+        "source_path": "/datasets/Taladthai_2021/GX054429/Taladthai_2021_GX054429_081.jpg",
+        "source_file_name": "Taladthai_2021_GX054429_081.jpg",
+        "local_file": "images/train/237a81d95499.jpg"
+      },
+      {
+        "source_image_id": 3784,
+        "source_path": "/datasets/Taladthai_2021/GX054429/Taladthai_2021_GX054429_138.jpg",
+        "source_file_name": "Taladthai_2021_GX054429_138.jpg",
+        "local_file": "images/train/24250d841a8e.jpg"
+      },
+      {
+        "source_image_id": 48027,
+        "source_path": "/datasets/Chiangrai_2021/GH010105/FPN/Chiangrai_2021_GH010105_119.jpg",
+        "source_file_name": "Chiangrai_2021_GH010105_119.jpg",
+        "local_file": "images/train/259d3f87a95c.jpg"
+      },
+      {
+        "source_image_id": 3915,
+        "source_path": "/datasets/Taladthai_2021/GX014431/Taladthai_2021_GX014431_18.jpg",
+        "source_file_name": "Taladthai_2021_GX014431_18.jpg",
+        "local_file": "images/train/293082b79104.jpg"
+      },
+      {
+        "source_image_id": 62644,
+        "source_path": "/datasets/Ubon_2022/GH010238_77.jpg",
+        "source_file_name": "Ubon_2022_GH010238_77.jpg",
+        "local_file": "images/train/2a843c5742ac.jpg"
+      },
+      {
+        "source_image_id": 53346,
+        "source_path": "/datasets/Chiangrai_2021/GH010142/FPN/Chiangrai_2021_GH010142_45.jpg",
+        "source_file_name": "Chiangrai_2021_GH010142_45.jpg",
+        "local_file": "images/train/2a89e734f39d.jpg"
+      },
+      {
+        "source_image_id": 47715,
+        "source_path": "/datasets/Chiangrai_2021/GH020127/Chiangrai_2021_GH020127_311.jpg",
+        "source_file_name": "Chiangrai_2021_GH020127_311.jpg",
+        "local_file": "images/train/2ab9ba0b5aaf.jpg"
+      },
+      {
+        "source_image_id": 8457,
+        "source_path": "/datasets/Rangsit_2021/GX254613/Rangsit_2021_GX254613_124.jpg",
+        "source_file_name": "Rangsit_2021_GX254613_124.jpg",
+        "local_file": "images/train/2b2a80bfa8a5.jpg"
+      },
+      {
+        "source_image_id": 46648,
+        "source_path": "/datasets/Chiangrai_2021/GH020114/Chiangrai_2021_GH020114_470.jpg",
+        "source_file_name": "Chiangrai_2021_GH020114_470.jpg",
+        "local_file": "images/train/2cc0cd399597.jpg"
+      },
+      {
+        "source_image_id": 6885,
+        "source_path": "/datasets/Rangsit_2021/GX094614/Rangsit_2021_GX094614_234.jpg",
+        "source_file_name": "Rangsit_2021_GX094614_234.jpg",
+        "local_file": "images/train/2d1f2ab7fb34.jpg"
+      },
+      {
+        "source_image_id": 7719,
+        "source_path": "/datasets/Rangsit_2021/GX084614/Rangsit_2021_GX084614_121.jpg",
+        "source_file_name": "Rangsit_2021_GX084614_121.jpg",
+        "local_file": "images/train/2d6e0ee22980.jpg"
+      },
+      {
+        "source_image_id": 11688,
+        "source_path": "/datasets/Rangsit_2021/GX164613/Rangsit_2021_GX164613_310.jpg",
+        "source_file_name": "Rangsit_2021_GX164613_310.jpg",
+        "local_file": "images/train/3066655d1439.jpg"
+      },
+      {
+        "source_image_id": 47805,
+        "source_path": "/datasets/Chiangrai_2021/GH010148/Chiangrai_2021_GH010148_34.jpg",
+        "source_file_name": "Chiangrai_2021_GH010148_34.jpg",
+        "local_file": "images/train/3085a7b82ef8.jpg"
+      },
+      {
+        "source_image_id": 4882,
+        "source_path": "/datasets/Taladthai_2021/GX044429/Taladthai_2021_GX044429_045.jpg",
+        "source_file_name": "Taladthai_2021_GX044429_045.jpg",
+        "local_file": "images/train/313307fe3f22.jpg"
+      },
+      {
+        "source_image_id": 47386,
+        "source_path": "/datasets/Chiangrai_2021/GH010111/Chiangrai_2021_GH010111_27.jpg",
+        "source_file_name": "Chiangrai_2021_GH010111_27.jpg",
+        "local_file": "images/train/31d7cb042b55.jpg"
+      },
+      {
+        "source_image_id": 53365,
+        "source_path": "/datasets/Chiangrai_2021/GH010137/FPN/Chiangrai_2021_GH010137_530.jpg",
+        "source_file_name": "Chiangrai_2021_GH010137_530.jpg",
+        "local_file": "images/train/32831573790c.jpg"
+      },
+      {
+        "source_image_id": 11887,
+        "source_path": "/datasets/Rangsit_2021/GX204613/Rangsit_2021_GX204613_314.jpg",
+        "source_file_name": "Rangsit_2021_GX204613_314.jpg",
+        "local_file": "images/train/32938af4235d.jpg"
+      },
+      {
+        "source_image_id": 6855,
+        "source_path": "/datasets/Rangsit_2021/GX094614/Rangsit_2021_GX094614_270.jpg",
+        "source_file_name": "Rangsit_2021_GX094614_270.jpg",
+        "local_file": "images/train/35386d9c60ee.jpg"
+      },
+      {
+        "source_image_id": 9331,
+        "source_path": "/datasets/Rangsit_2021/GX054614/Rangsit_2021_GX054614_88.jpg",
+        "source_file_name": "Rangsit_2021_GX054614_88.jpg",
+        "local_file": "images/train/35bc37757b49.jpg"
+      },
+      {
+        "source_image_id": 46852,
+        "source_path": "/datasets/Chiangrai_2021/GH010112/Chiangrai_2021_GH010112_251.jpg",
+        "source_file_name": "Chiangrai_2021_GH010112_251.jpg",
+        "local_file": "images/train/372f0d3cf80f.jpg"
+      },
+      {
+        "source_image_id": 48283,
+        "source_path": "/datasets/Chiangrai_2021/GH010126/FPN/Chiangrai_2021_GH010126_68.jpg",
+        "source_file_name": "Chiangrai_2021_GH010126_68.jpg",
+        "local_file": "images/train/3773455133cc.jpg"
+      },
+      {
+        "source_image_id": 47767,
+        "source_path": "/datasets/Chiangrai_2021/GH020130/Chiangrai_2021_GH020130_412.jpg",
+        "source_file_name": "Chiangrai_2021_GH020130_412.jpg",
+        "local_file": "images/train/3827b53dcaef.jpg"
+      },
+      {
+        "source_image_id": 7595,
+        "source_path": "/datasets/Rangsit_2021/GX084614/Rangsit_2021_GX084614_305.jpg",
+        "source_file_name": "Rangsit_2021_GX084614_305.jpg",
+        "local_file": "images/train/388ca478c23a.jpg"
+      },
+      {
+        "source_image_id": 9526,
+        "source_path": "/datasets/Rangsit_2021/GX084613/Rangsit_2021_GX084613_107.jpg",
+        "source_file_name": "Rangsit_2021_GX084613_107.jpg",
+        "local_file": "images/train/3a193c09e312.jpg"
+      },
+      {
+        "source_image_id": 8893,
+        "source_path": "/datasets/Rangsit_2021/GX104614/Rangsit_2021_GX104614_270.jpg",
+        "source_file_name": "Rangsit_2021_GX104614_270.jpg",
+        "local_file": "images/train/3b7f4bb32098.jpg"
+      },
+      {
+        "source_image_id": 11827,
+        "source_path": "/datasets/Rangsit_2021/GX204613/Rangsit_2021_GX204613_243.jpg",
+        "source_file_name": "Rangsit_2021_GX204613_243.jpg",
+        "local_file": "images/train/3c45e1907d9c.jpg"
+      },
+      {
+        "source_image_id": 12275,
+        "source_path": "/datasets/Rangsit_2021/GX184613/Rangsit_2021_GX184613_210.jpg",
+        "source_file_name": "Rangsit_2021_GX184613_210.jpg",
+        "local_file": "images/train/3c5db4c863da.jpg"
+      },
+      {
+        "source_image_id": 47425,
+        "source_path": "/datasets/Chiangrai_2021/GH020110/Chiangrai_2021_GH020110_108.jpg",
+        "source_file_name": "Chiangrai_2021_GH020110_108.jpg",
+        "local_file": "images/train/3db0fe997795.jpg"
+      },
+      {
+        "source_image_id": 4411,
+        "source_path": "/datasets/Taladthai_2021/GX014429/Taladthai_2021_GX014429_248.jpg",
+        "source_file_name": "Taladthai_2021_GX014429_248.jpg",
+        "local_file": "images/train/3de49b02013a.jpg"
+      },
+      {
+        "source_image_id": 10563,
+        "source_path": "/datasets/Rangsit_2021/GX134613/Rangsit_2021_GX134613_120.jpg",
+        "source_file_name": "Rangsit_2021_GX134613_120.jpg",
+        "local_file": "images/train/3e7aaff3a4ce.jpg"
+      },
+      {
+        "source_image_id": 46883,
+        "source_path": "/datasets/Chiangrai_2021/GH010141/Chiangrai_2021_GH010141_384.jpg",
+        "source_file_name": "Chiangrai_2021_GH010141_384.jpg",
+        "local_file": "images/train/4029472d5d55.jpg"
+      },
+      {
+        "source_image_id": 13553,
+        "source_path": "/datasets/Rangsit_2021/GX064614/Rangsit_2021_GX064614_251.jpg",
+        "source_file_name": "Rangsit_2021_GX064614_251.jpg",
+        "local_file": "images/train/4112f847f889.jpg"
+      },
+      {
+        "source_image_id": 47703,
+        "source_path": "/datasets/Chiangrai_2021/GH020102/Chiangrai_2021_GH020102_252.jpg",
+        "source_file_name": "Chiangrai_2021_GH020102_252.jpg",
+        "local_file": "images/train/412324a1d852.jpg"
+      },
+      {
+        "source_image_id": 53502,
+        "source_path": "/datasets/Chiangrai_2021/GH010127/FPN/Chiangrai_2021_GH010127_81.jpg",
+        "source_file_name": "Chiangrai_2021_GH010127_81.jpg",
+        "local_file": "images/train/42598f113a7b.jpg"
+      },
+      {
+        "source_image_id": 9961,
+        "source_path": "/datasets/Rangsit_2021/GX124614/Rangsit_2021_GX124614_49.jpg",
+        "source_file_name": "Rangsit_2021_GX124614_49.jpg",
+        "local_file": "images/train/4264ebbd0eb0.jpg"
+      },
+      {
+        "source_image_id": 53364,
+        "source_path": "/datasets/Chiangrai_2021/GH010137/FPN/Chiangrai_2021_GH010137_381.jpg",
+        "source_file_name": "Chiangrai_2021_GH010137_381.jpg",
+        "local_file": "images/train/431944746e1f.jpg"
+      },
+      {
+        "source_image_id": 46947,
+        "source_path": "/datasets/Chiangrai_2021/GH010109/Chiangrai_2021_GH010109_255.jpg",
+        "source_file_name": "Chiangrai_2021_GH010109_255.jpg",
+        "local_file": "images/train/43fc3742d643.jpg"
+      },
+      {
+        "source_image_id": 13760,
+        "source_path": "/datasets/Rangsit_2021/GX014614/Rangsit_2021_GX014614_167.jpg",
+        "source_file_name": "Rangsit_2021_GX014614_167.jpg",
+        "local_file": "images/train/452776804620.jpg"
+      },
+      {
+        "source_image_id": 5823,
+        "source_path": "/datasets/Taladthai_2021/GX034430/Taladthai_2021_GX034430_316.jpg",
+        "source_file_name": "Taladthai_2021_GX034430_316.jpg",
+        "local_file": "images/train/47de52b2034e.jpg"
+      },
+      {
+        "source_image_id": 47140,
+        "source_path": "/datasets/Chiangrai_2021/GH010103/Chiangrai_2021_GH010103_297.jpg",
+        "source_file_name": "Chiangrai_2021_GH010103_297.jpg",
+        "local_file": "images/train/4887db48c2f4.jpg"
+      },
+      {
+        "source_image_id": 8955,
+        "source_path": "/datasets/Rangsit_2021/GX104614/Rangsit_2021_GX104614_106.jpg",
+        "source_file_name": "Rangsit_2021_GX104614_106.jpg",
+        "local_file": "images/train/4a52816cdf5a.jpg"
+      },
+      {
+        "source_image_id": 47243,
+        "source_path": "/datasets/Chiangrai_2021/GH020116/Chiangrai_2021_GH020116_351.jpg",
+        "source_file_name": "Chiangrai_2021_GH020116_351.jpg",
+        "local_file": "images/train/4a6c8be11d2d.jpg"
+      },
+      {
+        "source_image_id": 13509,
+        "source_path": "/datasets/Rangsit_2021/GX064614/Rangsit_2021_GX064614_243.jpg",
+        "source_file_name": "Rangsit_2021_GX064614_243.jpg",
+        "local_file": "images/train/4b777a3a25e5.jpg"
+      },
+      {
+        "source_image_id": 46685,
+        "source_path": "/datasets/Chiangrai_2021/GH020119/Chiangrai_2021_GH020119_484.jpg",
+        "source_file_name": "Chiangrai_2021_GH020119_484.jpg",
+        "local_file": "images/train/4b81efb7447b.jpg"
+      },
+      {
+        "source_image_id": 13783,
+        "source_path": "/datasets/Rangsit_2021/GX014614/Rangsit_2021_GX014614_122.jpg",
+        "source_file_name": "Rangsit_2021_GX014614_122.jpg",
+        "local_file": "images/train/4ce56bd1958c.jpg"
+      },
+      {
+        "source_image_id": 48280,
+        "source_path": "/datasets/Chiangrai_2021/GH010126/FPN/Chiangrai_2021_GH010126_40.jpg",
+        "source_file_name": "Chiangrai_2021_GH010126_40.jpg",
+        "local_file": "images/train/4db2e33c4d08.jpg"
+      },
+      {
+        "source_image_id": 47560,
+        "source_path": "/datasets/Chiangrai_2021/GH010138/Chiangrai_2021_GH010138_221.jpg",
+        "source_file_name": "Chiangrai_2021_GH010138_221.jpg",
+        "local_file": "images/train/4dd5e9e4ec06.jpg"
+      },
+      {
+        "source_image_id": 3917,
+        "source_path": "/datasets/Taladthai_2021/GX014431/Taladthai_2021_GX014431_16.jpg",
+        "source_file_name": "Taladthai_2021_GX014431_16.jpg",
+        "local_file": "images/train/4f30e3bec6ab.jpg"
+      },
+      {
+        "source_image_id": 62753,
+        "source_path": "/datasets/Mawanella_2022/GX010145_24.jpg",
+        "source_file_name": "Mawanella_2022_GX010145_24.jpg",
+        "local_file": "images/train/4f7fc2ba877d.jpg"
+      },
+      {
+        "source_image_id": 47792,
+        "source_path": "/datasets/Chiangrai_2021/GH020103/Chiangrai_2021_GH020103_225.jpg",
+        "source_file_name": "Chiangrai_2021_GH020103_225.jpg",
+        "local_file": "images/train/4fe254214606.jpg"
+      },
+      {
+        "source_image_id": 4318,
+        "source_path": "/datasets/Taladthai_2021/GX034429/Taladthai_2021_GX034429_020.jpg",
+        "source_file_name": "Taladthai_2021_GX034429_020.jpg",
+        "local_file": "images/train/4fec84db5aeb.jpg"
+      },
+      {
+        "source_image_id": 10532,
+        "source_path": "/datasets/Rangsit_2021/GX134613/Rangsit_2021_GX134613_204.jpg",
+        "source_file_name": "Rangsit_2021_GX134613_204.jpg",
+        "local_file": "images/train/52e5f8b19388.jpg"
+      },
+      {
+        "source_image_id": 9630,
+        "source_path": "/datasets/Rangsit_2021/GX224613/Rangsit_2021_GX224613_81.jpg",
+        "source_file_name": "Rangsit_2021_GX224613_81.jpg",
+        "local_file": "images/train/53bc55b277fc.jpg"
+      },
+      {
+        "source_image_id": 7165,
+        "source_path": "/datasets/Rangsit_2021/GX244613/Rangsit_2021_GX244613_85.jpg",
+        "source_file_name": "Rangsit_2021_GX244613_85.jpg",
+        "local_file": "images/train/53efba6a5c5d.jpg"
+      },
+      {
+        "source_image_id": 9342,
+        "source_path": "/datasets/Rangsit_2021/GX054614/Rangsit_2021_GX054614_203.jpg",
+        "source_file_name": "Rangsit_2021_GX054614_203.jpg",
+        "local_file": "images/train/544152b33595.jpg"
+      },
+      {
+        "source_image_id": 48366,
+        "source_path": "/datasets/Chiangrai_2021/GH010119/FPN/Chiangrai_2021_GH010119_277.jpg",
+        "source_file_name": "Chiangrai_2021_GH010119_277.jpg",
+        "local_file": "images/train/5490032f4851.jpg"
+      },
+      {
+        "source_image_id": 9214,
+        "source_path": "/datasets/Rangsit_2021/GX054614/Rangsit_2021_GX054614_212.jpg",
+        "source_file_name": "Rangsit_2021_GX054614_212.jpg",
+        "local_file": "images/train/54c84fee8336.jpg"
+      },
+      {
+        "source_image_id": 47854,
+        "source_path": "/datasets/Chiangrai_2021/GH010102/FPN/Chiangrai_2021_GH010102_172.jpg",
+        "source_file_name": "Chiangrai_2021_GH010102_172.jpg",
+        "local_file": "images/train/54d34c907d55.jpg"
+      },
+      {
+        "source_image_id": 53767,
+        "source_path": "/datasets/Chiangrai_2021/GH010132/FPN/Chiangrai_2021_GH010132_340.jpg",
+        "source_file_name": "Chiangrai_2021_GH010132_340.jpg",
+        "local_file": "images/train/54d3934d2864.jpg"
+      },
+      {
+        "source_image_id": 48113,
+        "source_path": "/datasets/Chiangrai_2021/GH010112/FPN/Chiangrai_2021_GH010112_253.jpg",
+        "source_file_name": "Chiangrai_2021_GH010112_253.jpg",
+        "local_file": "images/train/558cc58b9b70.jpg"
+      },
+      {
+        "source_image_id": 13786,
+        "source_path": "/datasets/Rangsit_2021/GX014614/Rangsit_2021_GX014614_95.jpg",
+        "source_file_name": "Rangsit_2021_GX014614_95.jpg",
+        "local_file": "images/train/562eb2232412.jpg"
+      },
+      {
+        "source_image_id": 53477,
+        "source_path": "/datasets/Chiangrai_2021/GH010136/FPN/Chiangrai_2021_GH010136_313.jpg",
+        "source_file_name": "Chiangrai_2021_GH010136_313.jpg",
+        "local_file": "images/train/56348c600ad3.jpg"
+      },
+      {
+        "source_image_id": 46938,
+        "source_path": "/datasets/Chiangrai_2021/GH020109/Chiangrai_2021_GH020109_162.jpg",
+        "source_file_name": "Chiangrai_2021_GH020109_162.jpg",
+        "local_file": "images/train/56cdd63d4ac5.jpg"
+      },
+      {
+        "source_image_id": 8729,
+        "source_path": "/datasets/Rangsit_2021/GX214613/Rangsit_2021_GX214613_32.jpg",
+        "source_file_name": "Rangsit_2021_GX214613_32.jpg",
+        "local_file": "images/train/57572be6c27c.jpg"
+      },
+      {
+        "source_image_id": 53620,
+        "source_path": "/datasets/Chiangrai_2021/GH010143/FPN/Chiangrai_2021_GH010143_423.jpg",
+        "source_file_name": "Chiangrai_2021_GH010143_423.jpg",
+        "local_file": "images/train/57950854a472.jpg"
+      },
+      {
+        "source_image_id": 14312,
+        "source_path": "/datasets/Rangsit_2021/GX074613/Rangsit_2021_GX074613_95.jpg",
+        "source_file_name": "Rangsit_2021_GX074613_95.jpg",
+        "local_file": "images/train/582af3ae9c7b.jpg"
+      },
+      {
+        "source_image_id": 62905,
+        "source_path": "/datasets/Mawanella_2022/GX030150_343.jpg",
+        "source_file_name": "Mawanella_2022_GX030150_343.jpg",
+        "local_file": "images/train/5d734d675931.jpg"
+      },
+      {
+        "source_image_id": 3737,
+        "source_path": "/datasets/Taladthai_2021/GX054429/Taladthai_2021_GX054429_109.jpg",
+        "source_file_name": "Taladthai_2021_GX054429_109.jpg",
+        "local_file": "images/train/604e502b2b49.jpg"
+      },
+      {
+        "source_image_id": 13541,
+        "source_path": "/datasets/Rangsit_2021/GX064614/Rangsit_2021_GX064614_244.jpg",
+        "source_file_name": "Rangsit_2021_GX064614_244.jpg",
+        "local_file": "images/train/6081657f3d63.jpg"
+      },
+      {
+        "source_image_id": 9211,
+        "source_path": "/datasets/Rangsit_2021/GX054614/Rangsit_2021_GX054614_260.jpg",
+        "source_file_name": "Rangsit_2021_GX054614_260.jpg",
+        "local_file": "images/train/637d2f5e2ad9.jpg"
+      },
+      {
+        "source_image_id": 47705,
+        "source_path": "/datasets/Chiangrai_2021/GH020102/Chiangrai_2021_GH020102_16.jpg",
+        "source_file_name": "Chiangrai_2021_GH020102_16.jpg",
+        "local_file": "images/train/6381add31874.jpg"
+      },
+      {
+        "source_image_id": 5951,
+        "source_path": "/datasets/Taladthai_2021/GX034430/Taladthai_2021_GX034430_096.jpg",
+        "source_file_name": "Taladthai_2021_GX034430_096.jpg",
+        "local_file": "images/train/6502675bd1f8.jpg"
+      },
+      {
+        "source_image_id": 12595,
+        "source_path": "/datasets/Rangsit_2021/GX064613/Rangsit_2021_GX064613_275.jpg",
+        "source_file_name": "Rangsit_2021_GX064613_275.jpg",
+        "local_file": "images/train/671d6c8db214.jpg"
+      },
+      {
+        "source_image_id": 12509,
+        "source_path": "/datasets/Rangsit_2021/GX064613/Rangsit_2021_GX064613_4.jpg",
+        "source_file_name": "Rangsit_2021_GX064613_4.jpg",
+        "local_file": "images/train/67272c7afc6a.jpg"
+      },
+      {
+        "source_image_id": 4904,
+        "source_path": "/datasets/Taladthai_2021/GX044429/Taladthai_2021_GX044429_036.jpg",
+        "source_file_name": "Taladthai_2021_GX044429_036.jpg",
+        "local_file": "images/train/67e053b6c77d.jpg"
+      },
+      {
+        "source_image_id": 4348,
+        "source_path": "/datasets/Taladthai_2021/GX034429/Taladthai_2021_GX034429_072.jpg",
+        "source_file_name": "Taladthai_2021_GX034429_072.jpg",
+        "local_file": "images/train/6849c1cbda98.jpg"
+      },
+      {
+        "source_image_id": 3903,
+        "source_path": "/datasets/Taladthai_2021/GX014431/Taladthai_2021_GX014431_14.jpg",
+        "source_file_name": "Taladthai_2021_GX014431_14.jpg",
+        "local_file": "images/train/68a3c50ced2c.jpg"
+      },
+      {
+        "source_image_id": 53544,
+        "source_path": "/datasets/Chiangrai_2021/GH010146/FPN/Chiangrai_2021_GH010146_553.jpg",
+        "source_file_name": "Chiangrai_2021_GH010146_553.jpg",
+        "local_file": "images/train/6979648b61c8.jpg"
+      },
+      {
+        "source_image_id": 14060,
+        "source_path": "/datasets/Rangsit_2021/GX194613/Rangsit_2021_GX194613_285.jpg",
+        "source_file_name": "Rangsit_2021_GX194613_285.jpg",
+        "local_file": "images/train/69a265286925.jpg"
+      },
+      {
+        "source_image_id": 53562,
+        "source_path": "/datasets/Chiangrai_2021/GH010135/FPN/Chiangrai_2021_GH010135_17.jpg",
+        "source_file_name": "Chiangrai_2021_GH010135_17.jpg",
+        "local_file": "images/train/6a235b55164b.jpg"
+      },
+      {
+        "source_image_id": 10867,
+        "source_path": "/datasets/Rangsit_2021/GX024614/Rangsit_2021_GX024614_37.jpg",
+        "source_file_name": "Rangsit_2021_GX024614_37.jpg",
+        "local_file": "images/train/6a718a7b573a.jpg"
+      },
+      {
+        "source_image_id": 47717,
+        "source_path": "/datasets/Chiangrai_2021/GH020127/Chiangrai_2021_GH020127_188.jpg",
+        "source_file_name": "Chiangrai_2021_GH020127_188.jpg",
+        "local_file": "images/train/6d24bf94a1a0.jpg"
+      },
+      {
+        "source_image_id": 53834,
+        "source_path": "/datasets/Chiangrai_2021/GH010145/FPN/Chiangrai_2021_GH010145_199.jpg",
+        "source_file_name": "Chiangrai_2021_GH010145_199.jpg",
+        "local_file": "images/train/6f15b2975388.jpg"
+      },
+      {
+        "source_image_id": 9989,
+        "source_path": "/datasets/Rangsit_2021/GX124614/Rangsit_2021_GX124614_120.jpg",
+        "source_file_name": "Rangsit_2021_GX124614_120.jpg",
+        "local_file": "images/train/6fad3d208083.jpg"
+      },
+      {
+        "source_image_id": 14672,
+        "source_path": "/datasets/Rangsit_2021/GX014613/Rangsit_2021_GX014613_162.jpg",
+        "source_file_name": "Rangsit_2021_GX014613_162.jpg",
+        "local_file": "images/train/700bc91b3b57.jpg"
+      },
+      {
+        "source_image_id": 46913,
+        "source_path": "/datasets/Chiangrai_2021/GH020123/Chiangrai_2021_GH020123_156.jpg",
+        "source_file_name": "Chiangrai_2021_GH020123_156.jpg",
+        "local_file": "images/train/70c7b989d08b.jpg"
+      },
+      {
+        "source_image_id": 11676,
+        "source_path": "/datasets/Rangsit_2021/GX164613/Rangsit_2021_GX164613_105.jpg",
+        "source_file_name": "Rangsit_2021_GX164613_105.jpg",
+        "local_file": "images/train/7213a9e4672b.jpg"
+      },
+      {
+        "source_image_id": 47538,
+        "source_path": "/datasets/Chiangrai_2021/GH020111/Chiangrai_2021_GH020111_363.jpg",
+        "source_file_name": "Chiangrai_2021_GH020111_363.jpg",
+        "local_file": "images/train/72cadff08187.jpg"
+      },
+      {
+        "source_image_id": 6205,
+        "source_path": "/datasets/Taladthai_2021/GX054430/Taladthai_2021_GX054430_201.jpg",
+        "source_file_name": "Taladthai_2021_GX054430_201.jpg",
+        "local_file": "images/train/72d8b70c2a49.jpg"
+      },
+      {
+        "source_image_id": 13618,
+        "source_path": "/datasets/Rangsit_2021/GX064614/Rangsit_2021_GX064614_101.jpg",
+        "source_file_name": "Rangsit_2021_GX064614_101.jpg",
+        "local_file": "images/train/74eeb6f0c97b.jpg"
+      },
+      {
+        "source_image_id": 10878,
+        "source_path": "/datasets/Rangsit_2021/GX024614/Rangsit_2021_GX024614_49.jpg",
+        "source_file_name": "Rangsit_2021_GX024614_49.jpg",
+        "local_file": "images/train/78a41b59a213.jpg"
+      },
+      {
+        "source_image_id": 47203,
+        "source_path": "/datasets/Chiangrai_2021/GH010101/Chiangrai_2021_GH010101_179.jpg",
+        "source_file_name": "Chiangrai_2021_GH010101_179.jpg",
+        "local_file": "images/train/78f9ac410588.jpg"
+      },
+      {
+        "source_image_id": 46738,
+        "source_path": "/datasets/Chiangrai_2021/GH020101/Chiangrai_2021_GH020101_222.jpg",
+        "source_file_name": "Chiangrai_2021_GH020101_222.jpg",
+        "local_file": "images/train/7930c9a623de.jpg"
+      },
+      {
+        "source_image_id": 14569,
+        "source_path": "/datasets/Rangsit_2021/GX034614/Rangsit_2021_GX034614_277.jpg",
+        "source_file_name": "Rangsit_2021_GX034614_277.jpg",
+        "local_file": "images/train/7c440a9e1c9d.jpg"
+      },
+      {
+        "source_image_id": 46891,
+        "source_path": "/datasets/Chiangrai_2021/GH020123/Chiangrai_2021_GH020123_117.jpg",
+        "source_file_name": "Chiangrai_2021_GH020123_117.jpg",
+        "local_file": "images/train/7d7d7d0d7314.jpg"
+      },
+      {
+        "source_image_id": 11207,
+        "source_path": "/datasets/Rangsit_2021/GX124613/Rangsit_2021_GX124613_133.jpg",
+        "source_file_name": "Rangsit_2021_GX124613_133.jpg",
+        "local_file": "images/train/7dabff49bbd3.jpg"
+      },
+      {
+        "source_image_id": 53352,
+        "source_path": "/datasets/Chiangrai_2021/GH010137/FPN/Chiangrai_2021_GH010137_479.jpg",
+        "source_file_name": "Chiangrai_2021_GH010137_479.jpg",
+        "local_file": "images/train/7e2463fb34f0.jpg"
+      },
+      {
+        "source_image_id": 13033,
+        "source_path": "/datasets/Rangsit_2021/GX104613/Rangsit_2021_GX104613_80.jpg",
+        "source_file_name": "Rangsit_2021_GX104613_80.jpg",
+        "local_file": "images/train/7e51df45dd96.jpg"
+      },
+      {
+        "source_image_id": 3828,
+        "source_path": "/datasets/Taladthai_2021/GX054429/Taladthai_2021_GX054429_016.jpg",
+        "source_file_name": "Taladthai_2021_GX054429_016.jpg",
+        "local_file": "images/train/8096cfba90af.jpg"
+      },
+      {
+        "source_image_id": 47410,
+        "source_path": "/datasets/Chiangrai_2021/GH010128/Chiangrai_2021_GH010128_127.jpg",
+        "source_file_name": "Chiangrai_2021_GH010128_127.jpg",
+        "local_file": "images/train/815ced66184d.jpg"
+      },
+      {
+        "source_image_id": 8638,
+        "source_path": "/datasets/Rangsit_2021/GX214613/Rangsit_2021_GX214613_240.jpg",
+        "source_file_name": "Rangsit_2021_GX214613_240.jpg",
+        "local_file": "images/train/824256ec9570.jpg"
+      },
+      {
+        "source_image_id": 47435,
+        "source_path": "/datasets/Chiangrai_2021/GH020135/Chiangrai_2021_GH020135_531.jpg",
+        "source_file_name": "Chiangrai_2021_GH020135_531.jpg",
+        "local_file": "images/train/826db5f6b46e.jpg"
+      },
+      {
+        "source_image_id": 9280,
+        "source_path": "/datasets/Rangsit_2021/GX054614/Rangsit_2021_GX054614_45.jpg",
+        "source_file_name": "Rangsit_2021_GX054614_45.jpg",
+        "local_file": "images/train/82ae8056b39c.jpg"
+      },
+      {
+        "source_image_id": 9628,
+        "source_path": "/datasets/Rangsit_2021/GX224613/Rangsit_2021_GX224613_224.jpg",
+        "source_file_name": "Rangsit_2021_GX224613_224.jpg",
+        "local_file": "images/train/838de8e67d42.jpg"
+      },
+      {
+        "source_image_id": 9978,
+        "source_path": "/datasets/Rangsit_2021/GX124614/Rangsit_2021_GX124614_19.jpg",
+        "source_file_name": "Rangsit_2021_GX124614_19.jpg",
+        "local_file": "images/train/84ecdd5bdaab.jpg"
+      },
+      {
+        "source_image_id": 46730,
+        "source_path": "/datasets/Chiangrai_2021/GH020101/Chiangrai_2021_GH020101_59.jpg",
+        "source_file_name": "Chiangrai_2021_GH020101_59.jpg",
+        "local_file": "images/train/8631615e5e6b.jpg"
+      },
+      {
+        "source_image_id": 13500,
+        "source_path": "/datasets/Rangsit_2021/GX064614/Rangsit_2021_GX064614_164.jpg",
+        "source_file_name": "Rangsit_2021_GX064614_164.jpg",
+        "local_file": "images/train/867484436f05.jpg"
+      },
+      {
+        "source_image_id": 10485,
+        "source_path": "/datasets/Rangsit_2021/GX134613/Rangsit_2021_GX134613_282.jpg",
+        "source_file_name": "Rangsit_2021_GX134613_282.jpg",
+        "local_file": "images/train/86c71b30dea8.jpg"
+      },
+      {
+        "source_image_id": 47423,
+        "source_path": "/datasets/Chiangrai_2021/GH020110/Chiangrai_2021_GH020110_78.jpg",
+        "source_file_name": "Chiangrai_2021_GH020110_78.jpg",
+        "local_file": "images/train/86f0f2b134f1.jpg"
+      },
+      {
+        "source_image_id": 5872,
+        "source_path": "/datasets/Taladthai_2021/GX034430/Taladthai_2021_GX034430_110.jpg",
+        "source_file_name": "Taladthai_2021_GX034430_110.jpg",
+        "local_file": "images/train/872ed52e0efa.jpg"
+      },
+      {
+        "source_image_id": 47146,
+        "source_path": "/datasets/Chiangrai_2021/GH010103/Chiangrai_2021_GH010103_284.jpg",
+        "source_file_name": "Chiangrai_2021_GH010103_284.jpg",
+        "local_file": "images/train/88a795411628.jpg"
+      },
+      {
+        "source_image_id": 10736,
+        "source_path": "/datasets/Rangsit_2021/GX024614/Rangsit_2021_GX024614_68.jpg",
+        "source_file_name": "Rangsit_2021_GX024614_68.jpg",
+        "local_file": "images/train/890ceabed5d9.jpg"
+      },
+      {
+        "source_image_id": 53584,
+        "source_path": "/datasets/Chiangrai_2021/GH010135/FPN/Chiangrai_2021_GH010135_327.jpg",
+        "source_file_name": "Chiangrai_2021_GH010135_327.jpg",
+        "local_file": "images/train/893d9d2090bc.jpg"
+      },
+      {
+        "source_image_id": 9389,
+        "source_path": "/datasets/Rangsit_2021/GX054614/Rangsit_2021_GX054614_124.jpg",
+        "source_file_name": "Rangsit_2021_GX054614_124.jpg",
+        "local_file": "images/train/8a6f445af4c4.jpg"
+      },
+      {
+        "source_image_id": 10567,
+        "source_path": "/datasets/Rangsit_2021/GX134613/Rangsit_2021_GX134613_112.jpg",
+        "source_file_name": "Rangsit_2021_GX134613_112.jpg",
+        "local_file": "images/train/8aaaaad1cc4d.jpg"
+      },
+      {
+        "source_image_id": 3810,
+        "source_path": "/datasets/Taladthai_2021/GX054429/Taladthai_2021_GX054429_140.jpg",
+        "source_file_name": "Taladthai_2021_GX054429_140.jpg",
+        "local_file": "images/train/8b7bc46d2883.jpg"
+      },
+      {
+        "source_image_id": 9480,
+        "source_path": "/datasets/Rangsit_2021/GX084613/Rangsit_2021_GX084613_114.jpg",
+        "source_file_name": "Rangsit_2021_GX084613_114.jpg",
+        "local_file": "images/train/8c80524d368d.jpg"
+      },
+      {
+        "source_image_id": 53344,
+        "source_path": "/datasets/Chiangrai_2021/GH010142/FPN/Chiangrai_2021_GH010142_35.jpg",
+        "source_file_name": "Chiangrai_2021_GH010142_35.jpg",
+        "local_file": "images/train/8ce44878803f.jpg"
+      },
+      {
+        "source_image_id": 8821,
+        "source_path": "/datasets/Rangsit_2021/GX104614/Rangsit_2021_GX104614_234.jpg",
+        "source_file_name": "Rangsit_2021_GX104614_234.jpg",
+        "local_file": "images/train/8d296d0edb80.jpg"
+      },
+      {
+        "source_image_id": 11533,
+        "source_path": "/datasets/Rangsit_2021/GX164613/Rangsit_2021_GX164613_23.jpg",
+        "source_file_name": "Rangsit_2021_GX164613_23.jpg",
+        "local_file": "images/train/8d5d95984c72.jpg"
+      },
+      {
+        "source_image_id": 6830,
+        "source_path": "/datasets/Rangsit_2021/GX094614/Rangsit_2021_GX094614_242.jpg",
+        "source_file_name": "Rangsit_2021_GX094614_242.jpg",
+        "local_file": "images/train/8dde6ea5db5e.jpg"
+      },
+      {
+        "source_image_id": 9196,
+        "source_path": "/datasets/Rangsit_2021/GX054614/Rangsit_2021_GX054614_97.jpg",
+        "source_file_name": "Rangsit_2021_GX054614_97.jpg",
+        "local_file": "images/train/8f541ab5260f.jpg"
+      },
+      {
+        "source_image_id": 13838,
+        "source_path": "/datasets/Rangsit_2021/GX014614/Rangsit_2021_GX014614_200.jpg",
+        "source_file_name": "Rangsit_2021_GX014614_200.jpg",
+        "local_file": "images/train/8fe1991bbc7f.jpg"
+      },
+      {
+        "source_image_id": 11888,
+        "source_path": "/datasets/Rangsit_2021/GX204613/Rangsit_2021_GX204613_138.jpg",
+        "source_file_name": "Rangsit_2021_GX204613_138.jpg",
+        "local_file": "images/train/8ffb2038678c.jpg"
+      },
+      {
+        "source_image_id": 4577,
+        "source_path": "/datasets/Taladthai_2021/GX014429/Taladthai_2021_GX014429_159.jpg",
+        "source_file_name": "Taladthai_2021_GX014429_159.jpg",
+        "local_file": "images/train/903c02907919.jpg"
+      },
+      {
+        "source_image_id": 47389,
+        "source_path": "/datasets/Chiangrai_2021/GH010111/Chiangrai_2021_GH010111_410.jpg",
+        "source_file_name": "Chiangrai_2021_GH010111_410.jpg",
+        "local_file": "images/train/926dbdf867d1.jpg"
+      },
+      {
+        "source_image_id": 12839,
+        "source_path": "/datasets/Rangsit_2021/GX114613/Rangsit_2021_GX114613_194.jpg",
+        "source_file_name": "Rangsit_2021_GX114613_194.jpg",
+        "local_file": "images/train/932e58f0aeb6.jpg"
+      },
+      {
+        "source_image_id": 14185,
+        "source_path": "/datasets/Rangsit_2021/GX074613/Rangsit_2021_GX074613_198.jpg",
+        "source_file_name": "Rangsit_2021_GX074613_198.jpg",
+        "local_file": "images/train/933d55e65ef5.jpg"
+      },
+      {
+        "source_image_id": 12579,
+        "source_path": "/datasets/Rangsit_2021/GX064613/Rangsit_2021_GX064613_277.jpg",
+        "source_file_name": "Rangsit_2021_GX064613_277.jpg",
+        "local_file": "images/train/9351d09273a7.jpg"
+      },
+      {
+        "source_image_id": 13893,
+        "source_path": "/datasets/Rangsit_2021/GX014614/Rangsit_2021_GX014614_109.jpg",
+        "source_file_name": "Rangsit_2021_GX014614_109.jpg",
+        "local_file": "images/train/93acc3ef2e00.jpg"
+      },
+      {
+        "source_image_id": 47719,
+        "source_path": "/datasets/Chiangrai_2021/GH020127/Chiangrai_2021_GH020127_200.jpg",
+        "source_file_name": "Chiangrai_2021_GH020127_200.jpg",
+        "local_file": "images/train/94ddd89be49d.jpg"
+      },
+      {
+        "source_image_id": 53474,
+        "source_path": "/datasets/Chiangrai_2021/GH010136/FPN/Chiangrai_2021_GH010136_7.jpg",
+        "source_file_name": "Chiangrai_2021_GH010136_7.jpg",
+        "local_file": "images/train/97cf327a24f4.jpg"
+      },
+      {
+        "source_image_id": 47301,
+        "source_path": "/datasets/Chiangrai_2021/GH020105/Chiangrai_2021_GH020105_1.jpg",
+        "source_file_name": "Chiangrai_2021_GH020105_1.jpg",
+        "local_file": "images/train/9878821d8bcb.jpg"
+      },
+      {
+        "source_image_id": 13834,
+        "source_path": "/datasets/Rangsit_2021/GX014614/Rangsit_2021_GX014614_214.jpg",
+        "source_file_name": "Rangsit_2021_GX014614_214.jpg",
+        "local_file": "images/train/99d5fb48af88.jpg"
+      },
+      {
+        "source_image_id": 46862,
+        "source_path": "/datasets/Chiangrai_2021/GH020122/Chiangrai_2021_GH020122_118.jpg",
+        "source_file_name": "Chiangrai_2021_GH020122_118.jpg",
+        "local_file": "images/train/9a2e429e9649.jpg"
+      },
+      {
+        "source_image_id": 53393,
+        "source_path": "/datasets/Chiangrai_2021/GH010141/FPN/Chiangrai_2021_GH010141_219.jpg",
+        "source_file_name": "Chiangrai_2021_GH010141_219.jpg",
+        "local_file": "images/train/9a68ed9a09a1.jpg"
+      },
+      {
+        "source_image_id": 47763,
+        "source_path": "/datasets/Chiangrai_2021/GH020130/Chiangrai_2021_GH020130_446.jpg",
+        "source_file_name": "Chiangrai_2021_GH020130_446.jpg",
+        "local_file": "images/train/9aebd53bcc63.jpg"
+      },
+      {
+        "source_image_id": 46860,
+        "source_path": "/datasets/Chiangrai_2021/GH020122/Chiangrai_2021_GH020122_189.jpg",
+        "source_file_name": "Chiangrai_2021_GH020122_189.jpg",
+        "local_file": "images/train/9b74b322af9c.jpg"
+      },
+      {
+        "source_image_id": 46615,
+        "source_path": "/datasets/Chiangrai_2021/GH010102/Chiangrai_2021_GH010102_351.jpg",
+        "source_file_name": "Chiangrai_2021_GH010102_351.jpg",
+        "local_file": "images/train/9c2e700a6ed7.jpg"
+      },
+      {
+        "source_image_id": 47528,
+        "source_path": "/datasets/Chiangrai_2021/GH010123/Chiangrai_2021_GH010123_20.jpg",
+        "source_file_name": "Chiangrai_2021_GH010123_20.jpg",
+        "local_file": "images/train/9d4d3b392b4f.jpg"
+      },
+      {
+        "source_image_id": 53764,
+        "source_path": "/datasets/Chiangrai_2021/GH010132/FPN/Chiangrai_2021_GH010132_407.jpg",
+        "source_file_name": "Chiangrai_2021_GH010132_407.jpg",
+        "local_file": "images/train/9dfb5cb42f79.jpg"
+      },
+      {
+        "source_image_id": 13895,
+        "source_path": "/datasets/Rangsit_2021/GX014614/Rangsit_2021_GX014614_147.jpg",
+        "source_file_name": "Rangsit_2021_GX014614_147.jpg",
+        "local_file": "images/train/9e96cebfe3dd.jpg"
+      },
+      {
+        "source_image_id": 46689,
+        "source_path": "/datasets/Chiangrai_2021/GH020119/Chiangrai_2021_GH020119_478.jpg",
+        "source_file_name": "Chiangrai_2021_GH020119_478.jpg",
+        "local_file": "images/train/9ead06c797c9.jpg"
+      },
+      {
+        "source_image_id": 14841,
+        "source_path": "/datasets/Rangsit_2021/GX014613/Rangsit_2021_GX014613_59.jpg",
+        "source_file_name": "Rangsit_2021_GX014613_59.jpg",
+        "local_file": "images/train/9f3ba5467a87.jpg"
+      },
+      {
+        "source_image_id": 8936,
+        "source_path": "/datasets/Rangsit_2021/GX104614/Rangsit_2021_GX104614_229.jpg",
+        "source_file_name": "Rangsit_2021_GX104614_229.jpg",
+        "local_file": "images/train/9f6b069b09b7.jpg"
+      },
+      {
+        "source_image_id": 46884,
+        "source_path": "/datasets/Chiangrai_2021/GH010141/Chiangrai_2021_GH010141_450.jpg",
+        "source_file_name": "Chiangrai_2021_GH010141_450.jpg",
+        "local_file": "images/train/a287b3ee1e18.jpg"
+      },
+      {
+        "source_image_id": 9395,
+        "source_path": "/datasets/Rangsit_2021/GX054614/Rangsit_2021_GX054614_249.jpg",
+        "source_file_name": "Rangsit_2021_GX054614_249.jpg",
+        "local_file": "images/train/a46046eaf627.jpg"
+      },
+      {
+        "source_image_id": 6796,
+        "source_path": "/datasets/Rangsit_2021/GX234613/Rangsit_2021_GX234613_135.jpg",
+        "source_file_name": "Rangsit_2021_GX234613_135.jpg",
+        "local_file": "images/train/a510fbbb2dea.jpg"
+      },
+      {
+        "source_image_id": 9944,
+        "source_path": "/datasets/Rangsit_2021/GX124614/Rangsit_2021_GX124614_69.jpg",
+        "source_file_name": "Rangsit_2021_GX124614_69.jpg",
+        "local_file": "images/train/a554b81de1ac.jpg"
+      },
+      {
+        "source_image_id": 53482,
+        "source_path": "/datasets/Chiangrai_2021/GH010127/FPN/Chiangrai_2021_GH010127_99.jpg",
+        "source_file_name": "Chiangrai_2021_GH010127_99.jpg",
+        "local_file": "images/train/a5bdab18f3f8.jpg"
+      },
+      {
+        "source_image_id": 6903,
+        "source_path": "/datasets/Rangsit_2021/GX094614/Rangsit_2021_GX094614_195.jpg",
+        "source_file_name": "Rangsit_2021_GX094614_195.jpg",
+        "local_file": "images/train/a7c660515eee.jpg"
+      },
+      {
+        "source_image_id": 5942,
+        "source_path": "/datasets/Taladthai_2021/GX034430/Taladthai_2021_GX034430_101.jpg",
+        "source_file_name": "Taladthai_2021_GX034430_101.jpg",
+        "local_file": "images/train/a8842168ae7f.jpg"
+      },
+      {
+        "source_image_id": 4878,
+        "source_path": "/datasets/Taladthai_2021/GX044429/Taladthai_2021_GX044429_143.jpg",
+        "source_file_name": "Taladthai_2021_GX044429_143.jpg",
+        "local_file": "images/train/a8f909ee6b8a.jpg"
+      },
+      {
+        "source_image_id": 47798,
+        "source_path": "/datasets/Chiangrai_2021/GH010148/Chiangrai_2021_GH010148_27.jpg",
+        "source_file_name": "Chiangrai_2021_GH010148_27.jpg",
+        "local_file": "images/train/a9bbb6c2e415.jpg"
+      },
+      {
+        "source_image_id": 47633,
+        "source_path": "/datasets/Chiangrai_2021/GH020132/Chiangrai_2021_GH020132_229.jpg",
+        "source_file_name": "Chiangrai_2021_GH020132_229.jpg",
+        "local_file": "images/train/a9cfff5b14ba.jpg"
+      },
+      {
+        "source_image_id": 13731,
+        "source_path": "/datasets/Rangsit_2021/GX014614/Rangsit_2021_GX014614_160.jpg",
+        "source_file_name": "Rangsit_2021_GX014614_160.jpg",
+        "local_file": "images/train/ab51d2f46d02.jpg"
+      },
+      {
+        "source_image_id": 47359,
+        "source_path": "/datasets/Chiangrai_2021/GH010143/Chiangrai_2021_GH010143_58.jpg",
+        "source_file_name": "Chiangrai_2021_GH010143_58.jpg",
+        "local_file": "images/train/ac8f9b12da1b.jpg"
+      },
+      {
+        "source_image_id": 7574,
+        "source_path": "/datasets/Rangsit_2021/GX084614/Rangsit_2021_GX084614_153.jpg",
+        "source_file_name": "Rangsit_2021_GX084614_153.jpg",
+        "local_file": "images/train/ad5d8bf7e333.jpg"
+      },
+      {
+        "source_image_id": 46949,
+        "source_path": "/datasets/Chiangrai_2021/GH010109/Chiangrai_2021_GH010109_145.jpg",
+        "source_file_name": "Chiangrai_2021_GH010109_145.jpg",
+        "local_file": "images/train/adf017031783.jpg"
+      },
+      {
+        "source_image_id": 10908,
+        "source_path": "/datasets/Rangsit_2021/GX024614/Rangsit_2021_GX024614_166.jpg",
+        "source_file_name": "Rangsit_2021_GX024614_166.jpg",
+        "local_file": "images/train/adfa836e069e.jpg"
+      },
+      {
+        "source_image_id": 47609,
+        "source_path": "/datasets/Chiangrai_2021/GH010119/Chiangrai_2021_GH010119_511.jpg",
+        "source_file_name": "Chiangrai_2021_GH010119_511.jpg",
+        "local_file": "images/train/af7d066cf71d.jpg"
+      },
+      {
+        "source_image_id": 46832,
+        "source_path": "/datasets/Chiangrai_2021/GH010112/Chiangrai_2021_GH010112_239.jpg",
+        "source_file_name": "Chiangrai_2021_GH010112_239.jpg",
+        "local_file": "images/train/b1014cc09829.jpg"
+      },
+      {
+        "source_image_id": 10913,
+        "source_path": "/datasets/Rangsit_2021/GX024614/Rangsit_2021_GX024614_38.jpg",
+        "source_file_name": "Rangsit_2021_GX024614_38.jpg",
+        "local_file": "images/train/b273a234d423.jpg"
+      },
+      {
+        "source_image_id": 47463,
+        "source_path": "/datasets/Chiangrai_2021/GH010126/Chiangrai_2021_GH010126_101.jpg",
+        "source_file_name": "Chiangrai_2021_GH010126_101.jpg",
+        "local_file": "images/train/b38401a72f11.jpg"
+      },
+      {
+        "source_image_id": 4324,
+        "source_path": "/datasets/Taladthai_2021/GX034429/Taladthai_2021_GX034429_083.jpg",
+        "source_file_name": "Taladthai_2021_GX034429_083.jpg",
+        "local_file": "images/train/b3eeee81fc29.jpg"
+      },
+      {
+        "source_image_id": 8504,
+        "source_path": "/datasets/Rangsit_2021/GX254613/Rangsit_2021_GX254613_46.jpg",
+        "source_file_name": "Rangsit_2021_GX254613_46.jpg",
+        "local_file": "images/train/b8b74a675558.jpg"
+      },
+      {
+        "source_image_id": 10723,
+        "source_path": "/datasets/Rangsit_2021/GX024614/Rangsit_2021_GX024614_85.jpg",
+        "source_file_name": "Rangsit_2021_GX024614_85.jpg",
+        "local_file": "images/train/b98e7ba5e14c.jpg"
+      },
+      {
+        "source_image_id": 46937,
+        "source_path": "/datasets/Chiangrai_2021/GH020109/Chiangrai_2021_GH020109_209.jpg",
+        "source_file_name": "Chiangrai_2021_GH020109_209.jpg",
+        "local_file": "images/train/ba63861618f9.jpg"
+      },
+      {
+        "source_image_id": 47552,
+        "source_path": "/datasets/Chiangrai_2021/GH010138/Chiangrai_2021_GH010138_446.jpg",
+        "source_file_name": "Chiangrai_2021_GH010138_446.jpg",
+        "local_file": "images/train/bafa1a6866c1.jpg"
+      },
+      {
+        "source_image_id": 458,
+        "source_path": "/datasets/Mekong_2020/ATT171_17894F25-4228-4E96-A0B5-1CFFB44D8EB8.jpeg",
+        "source_file_name": "ATT171_17894F25-4228-4E96-A0B5-1CFFB44D8EB8.jpeg",
+        "local_file": "images/train/bb330cfbd653.jpeg"
+      },
+      {
+        "source_image_id": 14197,
+        "source_path": "/datasets/Rangsit_2021/GX074613/Rangsit_2021_GX074613_305.jpg",
+        "source_file_name": "Rangsit_2021_GX074613_305.jpg",
+        "local_file": "images/train/bb5be5cba82f.jpg"
+      },
+      {
+        "source_image_id": 8674,
+        "source_path": "/datasets/Rangsit_2021/GX214613/Rangsit_2021_GX214613_93.jpg",
+        "source_file_name": "Rangsit_2021_GX214613_93.jpg",
+        "local_file": "images/train/bc5eff18808f.jpg"
+      },
+      {
+        "source_image_id": 9533,
+        "source_path": "/datasets/Rangsit_2021/GX084613/Rangsit_2021_GX084613_129.jpg",
+        "source_file_name": "Rangsit_2021_GX084613_129.jpg",
+        "local_file": "images/train/bcf41c9946c2.jpg"
+      },
+      {
+        "source_image_id": 9864,
+        "source_path": "/datasets/Rangsit_2021/GX224613/Rangsit_2021_GX224613_255.jpg",
+        "source_file_name": "Rangsit_2021_GX224613_255.jpg",
+        "local_file": "images/train/bd7b3585696c.jpg"
+      },
+      {
+        "source_image_id": 48136,
+        "source_path": "/datasets/Chiangrai_2021/GH010115/FPN/Chiangrai_2021_GH010115_106.jpg",
+        "source_file_name": "Chiangrai_2021_GH010115_106.jpg",
+        "local_file": "images/train/bedda4d56073.jpg"
+      },
+      {
+        "source_image_id": 46809,
+        "source_path": "/datasets/Chiangrai_2021/GH010137/Chiangrai_2021_GH010137_502.jpg",
+        "source_file_name": "Chiangrai_2021_GH010137_502.jpg",
+        "local_file": "images/train/bf263e044978.jpg"
+      },
+      {
+        "source_image_id": 47455,
+        "source_path": "/datasets/Chiangrai_2021/GH010126/Chiangrai_2021_GH010126_113.jpg",
+        "source_file_name": "Chiangrai_2021_GH010126_113.jpg",
+        "local_file": "images/train/c02fe1c93d52.jpg"
+      },
+      {
+        "source_image_id": 14704,
+        "source_path": "/datasets/Rangsit_2021/GX014613/Rangsit_2021_GX014613_133.jpg",
+        "source_file_name": "Rangsit_2021_GX014613_133.jpg",
+        "local_file": "images/train/c1c22fb2cd0a.jpg"
+      },
+      {
+        "source_image_id": 6639,
+        "source_path": "/datasets/Rangsit_2021/GX234613/Rangsit_2021_GX234613_114.jpg",
+        "source_file_name": "Rangsit_2021_GX234613_114.jpg",
+        "local_file": "images/train/c31847a09ebb.jpg"
+      },
+      {
+        "source_image_id": 47405,
+        "source_path": "/datasets/Chiangrai_2021/GH010111/Chiangrai_2021_GH010111_61.jpg",
+        "source_file_name": "Chiangrai_2021_GH010111_61.jpg",
+        "local_file": "images/train/c36cf022c9ba.jpg"
+      },
+      {
+        "source_image_id": 3718,
+        "source_path": "/datasets/Taladthai_2021/GX054429/Taladthai_2021_GX054429_209.jpg",
+        "source_file_name": "Taladthai_2021_GX054429_209.jpg",
+        "local_file": "images/train/c3f87505afc4.jpg"
+      },
+      {
+        "source_image_id": 3726,
+        "source_path": "/datasets/Taladthai_2021/GX054429/Taladthai_2021_GX054429_101.jpg",
+        "source_file_name": "Taladthai_2021_GX054429_101.jpg",
+        "local_file": "images/train/c4ce6c160a6d.jpg"
+      },
+      {
+        "source_image_id": 8860,
+        "source_path": "/datasets/Rangsit_2021/GX104614/Rangsit_2021_GX104614_110.jpg",
+        "source_file_name": "Rangsit_2021_GX104614_110.jpg",
+        "local_file": "images/train/c7f0808b74d0.jpg"
+      },
+      {
+        "source_image_id": 4356,
+        "source_path": "/datasets/Taladthai_2021/GX034429/Taladthai_2021_GX034429_080.jpg",
+        "source_file_name": "Taladthai_2021_GX034429_080.jpg",
+        "local_file": "images/train/c7f104e980b2.jpg"
+      },
+      {
+        "source_image_id": 53624,
+        "source_path": "/datasets/Chiangrai_2021/GH010143/FPN/Chiangrai_2021_GH010143_56.jpg",
+        "source_file_name": "Chiangrai_2021_GH010143_56.jpg",
+        "local_file": "images/train/c9948b059bf8.jpg"
+      },
+      {
+        "source_image_id": 48278,
+        "source_path": "/datasets/Chiangrai_2021/GH010126/FPN/Chiangrai_2021_GH010126_14.jpg",
+        "source_file_name": "Chiangrai_2021_GH010126_14.jpg",
+        "local_file": "images/train/ca2be5ab3a04.jpg"
+      },
+      {
+        "source_image_id": 8153,
+        "source_path": "/datasets/Rangsit_2021/GX034613/Rangsit_2021_GX034613_135.jpg",
+        "source_file_name": "Rangsit_2021_GX034613_135.jpg",
+        "local_file": "images/train/cb1876ccea53.jpg"
+      },
+      {
+        "source_image_id": 12064,
+        "source_path": "/datasets/Rangsit_2021/GX184613/Rangsit_2021_GX184613_289.jpg",
+        "source_file_name": "Rangsit_2021_GX184613_289.jpg",
+        "local_file": "images/train/cb91ebf2aaae.jpg"
+      },
+      {
+        "source_image_id": 47504,
+        "source_path": "/datasets/Chiangrai_2021/GH010123/Chiangrai_2021_GH010123_188.jpg",
+        "source_file_name": "Chiangrai_2021_GH010123_188.jpg",
+        "local_file": "images/train/cb9bed041908.jpg"
+      },
+      {
+        "source_image_id": 47537,
+        "source_path": "/datasets/Chiangrai_2021/GH020111/Chiangrai_2021_GH020111_144.jpg",
+        "source_file_name": "Chiangrai_2021_GH020111_144.jpg",
+        "local_file": "images/train/cbe36e820da9.jpg"
+      },
+      {
+        "source_image_id": 12852,
+        "source_path": "/datasets/Rangsit_2021/GX114613/Rangsit_2021_GX114613_70.jpg",
+        "source_file_name": "Rangsit_2021_GX114613_70.jpg",
+        "local_file": "images/train/ccb1c2fbe8a5.jpg"
+      },
+      {
+        "source_image_id": 47825,
+        "source_path": "/datasets/Chiangrai_2021/GH010102/FPN/Chiangrai_2021_GH010102_204.jpg",
+        "source_file_name": "Chiangrai_2021_GH010102_204.jpg",
+        "local_file": "images/train/cce110288c63.jpg"
+      },
+      {
+        "source_image_id": 53427,
+        "source_path": "/datasets/Chiangrai_2021/GH010141/FPN/Chiangrai_2021_GH010141_115.jpg",
+        "source_file_name": "Chiangrai_2021_GH010141_115.jpg",
+        "local_file": "images/train/d0f4fb078ba8.jpg"
+      },
+      {
+        "source_image_id": 46672,
+        "source_path": "/datasets/Chiangrai_2021/GH020114/Chiangrai_2021_GH020114_533.jpg",
+        "source_file_name": "Chiangrai_2021_GH020114_533.jpg",
+        "local_file": "images/train/d13ff8b68e8c.jpg"
+      },
+      {
+        "source_image_id": 53473,
+        "source_path": "/datasets/Chiangrai_2021/GH010136/FPN/Chiangrai_2021_GH010136_466.jpg",
+        "source_file_name": "Chiangrai_2021_GH010136_466.jpg",
+        "local_file": "images/train/d2ad13131ade.jpg"
+      },
+      {
+        "source_image_id": 10842,
+        "source_path": "/datasets/Rangsit_2021/GX024614/Rangsit_2021_GX024614_80.jpg",
+        "source_file_name": "Rangsit_2021_GX024614_80.jpg",
+        "local_file": "images/train/d42c55dbeb14.jpg"
+      },
+      {
+        "source_image_id": 48130,
+        "source_path": "/datasets/Chiangrai_2021/GH010115/FPN/Chiangrai_2021_GH010115_64.jpg",
+        "source_file_name": "Chiangrai_2021_GH010115_64.jpg",
+        "local_file": "images/train/d503d40433e6.jpg"
+      },
+      {
+        "source_image_id": 47653,
+        "source_path": "/datasets/Chiangrai_2021/GH010145/Chiangrai_2021_GH010145_424.jpg",
+        "source_file_name": "Chiangrai_2021_GH010145_424.jpg",
+        "local_file": "images/train/d5974ae84f66.jpg"
+      },
+      {
+        "source_image_id": 4919,
+        "source_path": "/datasets/Taladthai_2021/GX044429/Taladthai_2021_GX044429_055.jpg",
+        "source_file_name": "Taladthai_2021_GX044429_055.jpg",
+        "local_file": "images/train/d7538afbf366.jpg"
+      },
+      {
+        "source_image_id": 46807,
+        "source_path": "/datasets/Chiangrai_2021/GH010137/Chiangrai_2021_GH010137_384.jpg",
+        "source_file_name": "Chiangrai_2021_GH010137_384.jpg",
+        "local_file": "images/train/d7a58cfe7f71.jpg"
+      },
+      {
+        "source_image_id": 48154,
+        "source_path": "/datasets/Chiangrai_2021/GH010110/FPN/Chiangrai_2021_GH010110_95.jpg",
+        "source_file_name": "Chiangrai_2021_GH010110_95.jpg",
+        "local_file": "images/train/d9f4ca7970b8.jpg"
+      },
+      {
+        "source_image_id": 10916,
+        "source_path": "/datasets/Rangsit_2021/GX024614/Rangsit_2021_GX024614_112.jpg",
+        "source_file_name": "Rangsit_2021_GX024614_112.jpg",
+        "local_file": "images/train/da059f3d09b3.jpg"
+      },
+      {
+        "source_image_id": 9967,
+        "source_path": "/datasets/Rangsit_2021/GX124614/Rangsit_2021_GX124614_44.jpg",
+        "source_file_name": "Rangsit_2021_GX124614_44.jpg",
+        "local_file": "images/train/da3a35359314.jpg"
+      },
+      {
+        "source_image_id": 12980,
+        "source_path": "/datasets/Rangsit_2021/GX104613/Rangsit_2021_GX104613_180.jpg",
+        "source_file_name": "Rangsit_2021_GX104613_180.jpg",
+        "local_file": "images/train/dbd3be2e06b0.jpg"
+      },
+      {
+        "source_image_id": 47980,
+        "source_path": "/datasets/Chiangrai_2021/GH010105/FPN/Chiangrai_2021_GH010105_146.jpg",
+        "source_file_name": "Chiangrai_2021_GH010105_146.jpg",
+        "local_file": "images/train/dd807cb45c29.jpg"
+      },
+      {
+        "source_image_id": 8557,
+        "source_path": "/datasets/Rangsit_2021/GX214613/Rangsit_2021_GX214613_34.jpg",
+        "source_file_name": "Rangsit_2021_GX214613_34.jpg",
+        "local_file": "images/train/de1397d29825.jpg"
+      },
+      {
+        "source_image_id": 47204,
+        "source_path": "/datasets/Chiangrai_2021/GH010122/Chiangrai_2021_GH010122_79.jpg",
+        "source_file_name": "Chiangrai_2021_GH010122_79.jpg",
+        "local_file": "images/train/ded2a5572841.jpg"
+      },
+      {
+        "source_image_id": 46939,
+        "source_path": "/datasets/Chiangrai_2021/GH020109/Chiangrai_2021_GH020109_166.jpg",
+        "source_file_name": "Chiangrai_2021_GH020109_166.jpg",
+        "local_file": "images/train/dee240f88187.jpg"
+      },
+      {
+        "source_image_id": 6375,
+        "source_path": "/datasets/Taladthai_2021/GX054430/Taladthai_2021_GX054430_102.jpg",
+        "source_file_name": "Taladthai_2021_GX054430_102.jpg",
+        "local_file": "images/train/df710f2a9770.jpg"
+      },
+      {
+        "source_image_id": 47707,
+        "source_path": "/datasets/Chiangrai_2021/GH020102/Chiangrai_2021_GH020102_254.jpg",
+        "source_file_name": "Chiangrai_2021_GH020102_254.jpg",
+        "local_file": "images/train/e1eb77e86cfd.jpg"
+      },
+      {
+        "source_image_id": 11481,
+        "source_path": "/datasets/Rangsit_2021/GX124613/Rangsit_2021_GX124613_246.jpg",
+        "source_file_name": "Rangsit_2021_GX124613_246.jpg",
+        "local_file": "images/train/e1ee9734764d.jpg"
+      },
+      {
+        "source_image_id": 53527,
+        "source_path": "/datasets/Chiangrai_2021/GH010146/FPN/Chiangrai_2021_GH010146_544.jpg",
+        "source_file_name": "Chiangrai_2021_GH010146_544.jpg",
+        "local_file": "images/train/e529b5576dcf.jpg"
+      },
+      {
+        "source_image_id": 48132,
+        "source_path": "/datasets/Chiangrai_2021/GH010115/FPN/Chiangrai_2021_GH010115_169.jpg",
+        "source_file_name": "Chiangrai_2021_GH010115_169.jpg",
+        "local_file": "images/train/e66f46d3cd0c.jpg"
+      },
+      {
+        "source_image_id": 47625,
+        "source_path": "/datasets/Chiangrai_2021/GH020132/Chiangrai_2021_GH020132_273.jpg",
+        "source_file_name": "Chiangrai_2021_GH020132_273.jpg",
+        "local_file": "images/train/ecbc82c3992f.jpg"
+      },
+      {
+        "source_image_id": 46880,
+        "source_path": "/datasets/Chiangrai_2021/GH010141/Chiangrai_2021_GH010141_428.jpg",
+        "source_file_name": "Chiangrai_2021_GH010141_428.jpg",
+        "local_file": "images/train/ecd1d96a25f2.jpg"
+      },
+      {
+        "source_image_id": 46610,
+        "source_path": "/datasets/Chiangrai_2021/GH010102/Chiangrai_2021_GH010102_56.jpg",
+        "source_file_name": "Chiangrai_2021_GH010102_56.jpg",
+        "local_file": "images/train/ef7136dfed20.jpg"
+      },
+      {
+        "source_image_id": 53538,
+        "source_path": "/datasets/Chiangrai_2021/GH010146/FPN/Chiangrai_2021_GH010146_554.jpg",
+        "source_file_name": "Chiangrai_2021_GH010146_554.jpg",
+        "local_file": "images/train/f18063f2cd90.jpg"
+      },
+      {
+        "source_image_id": 6847,
+        "source_path": "/datasets/Rangsit_2021/GX094614/Rangsit_2021_GX094614_263.jpg",
+        "source_file_name": "Rangsit_2021_GX094614_263.jpg",
+        "local_file": "images/train/f2153d9a30be.jpg"
+      },
+      {
+        "source_image_id": 63530,
+        "source_path": "/datasets/Hanwella_2022/GX010105_33.jpg",
+        "source_file_name": "Hanwella_2022_GX010105_33.jpg",
+        "local_file": "images/train/f28df67c83eb.jpg"
+      },
+      {
+        "source_image_id": 7032,
+        "source_path": "/datasets/Rangsit_2021/GX244613/Rangsit_2021_GX244613_32.jpg",
+        "source_file_name": "Rangsit_2021_GX244613_32.jpg",
+        "local_file": "images/train/f3ed60801adc.jpg"
+      },
+      {
+        "source_image_id": 8778,
+        "source_path": "/datasets/Rangsit_2021/GX104614/Rangsit_2021_GX104614_159.jpg",
+        "source_file_name": "Rangsit_2021_GX104614_159.jpg",
+        "local_file": "images/train/f50e317f0e24.jpg"
+      },
+      {
+        "source_image_id": 4848,
+        "source_path": "/datasets/Taladthai_2021/GX014429/Taladthai_2021_GX014429_318.jpg",
+        "source_file_name": "Taladthai_2021_GX014429_318.jpg",
+        "local_file": "images/train/f64fb2982a79.jpg"
+      },
+      {
+        "source_image_id": 13806,
+        "source_path": "/datasets/Rangsit_2021/GX014614/Rangsit_2021_GX014614_247.jpg",
+        "source_file_name": "Rangsit_2021_GX014614_247.jpg",
+        "local_file": "images/train/f6559135cafb.jpg"
+      },
+      {
+        "source_image_id": 13645,
+        "source_path": "/datasets/Rangsit_2021/GX064614/Rangsit_2021_GX064614_170.jpg",
+        "source_file_name": "Rangsit_2021_GX064614_170.jpg",
+        "local_file": "images/train/f7c0f029f19f.jpg"
+      },
+      {
+        "source_image_id": 48115,
+        "source_path": "/datasets/Chiangrai_2021/GH010112/FPN/Chiangrai_2021_GH010112_260.jpg",
+        "source_file_name": "Chiangrai_2021_GH010112_260.jpg",
+        "local_file": "images/train/f7c20709a074.jpg"
+      },
+      {
+        "source_image_id": 4333,
+        "source_path": "/datasets/Taladthai_2021/GX034429/Taladthai_2021_GX034429_093.jpg",
+        "source_file_name": "Taladthai_2021_GX034429_093.jpg",
+        "local_file": "images/train/f80d44c6686b.jpg"
+      },
+      {
+        "source_image_id": 48153,
+        "source_path": "/datasets/Chiangrai_2021/GH010110/FPN/Chiangrai_2021_GH010110_46.jpg",
+        "source_file_name": "Chiangrai_2021_GH010110_46.jpg",
+        "local_file": "images/train/f811b2e77963.jpg"
+      },
+      {
+        "source_image_id": 11587,
+        "source_path": "/datasets/Rangsit_2021/GX164613/Rangsit_2021_GX164613_220.jpg",
+        "source_file_name": "Rangsit_2021_GX164613_220.jpg",
+        "local_file": "images/train/fba79c9b9b35.jpg"
+      },
+      {
+        "source_image_id": 63811,
+        "source_path": "/datasets/Hanwella_2022/GX010105_795.jpg",
+        "source_file_name": "Hanwella_2022_GX010105_795.jpg",
+        "local_file": "images/train/feeb64238df8.jpg"
+      },
+      {
+        "source_image_id": 6018,
+        "source_path": "/datasets/Taladthai_2021/GX034430/Taladthai_2021_GX034430_211.jpg",
+        "source_file_name": "Taladthai_2021_GX034430_211.jpg",
+        "local_file": "images/train/ff7814b40dd6.jpg"
+      }
+    ],
+    "val": [
+      {
+        "source_image_id": 13491,
+        "source_path": "/datasets/Rangsit_2021/GX144613/Rangsit_2021_GX144613_250.jpg",
+        "source_file_name": "Rangsit_2021_GX144613_250.jpg",
+        "local_file": "images/val/018475235e89.jpg"
+      },
+      {
+        "source_image_id": 48200,
+        "source_path": "/datasets/Chiangrai_2021/GH010122/FPN/Chiangrai_2021_GH010122_48.jpg",
+        "source_file_name": "Chiangrai_2021_GH010122_48.jpg",
+        "local_file": "images/val/01993186c001.jpg"
+      },
+      {
+        "source_image_id": 46767,
+        "source_path": "/datasets/Chiangrai_2021/GH010130/Chiangrai_2021_GH010130_374.jpg",
+        "source_file_name": "Chiangrai_2021_GH010130_374.jpg",
+        "local_file": "images/val/0c6652690c8d.jpg"
+      },
+      {
+        "source_image_id": 48150,
+        "source_path": "/datasets/Chiangrai_2021/GH010118/FPN/Chiangrai_2021_GH010118_52.jpg",
+        "source_file_name": "Chiangrai_2021_GH010118_52.jpg",
+        "local_file": "images/val/0c768fcf8fb6.jpg"
+      },
+      {
+        "source_image_id": 7234,
+        "source_path": "/datasets/Rangsit_2021/GX154613/Rangsit_2021_GX154613_52.jpg",
+        "source_file_name": "Rangsit_2021_GX154613_52.jpg",
+        "local_file": "images/val/112fc784546d.jpg"
+      },
+      {
+        "source_image_id": 47128,
+        "source_path": "/datasets/Chiangrai_2021/GH010146/Chiangrai_2021_GH010146_389.jpg",
+        "source_file_name": "Chiangrai_2021_GH010146_389.jpg",
+        "local_file": "images/val/13f48ba96a84.jpg"
+      },
+      {
+        "source_image_id": 48075,
+        "source_path": "/datasets/Chiangrai_2021/GH010109/FPN/Chiangrai_2021_GH010109_140.jpg",
+        "source_file_name": "Chiangrai_2021_GH010109_140.jpg",
+        "local_file": "images/val/16cc57dddd9a.jpg"
+      },
+      {
+        "source_image_id": 46927,
+        "source_path": "/datasets/Chiangrai_2021/GH010140/Chiangrai_2021_GH010140_7.jpg",
+        "source_file_name": "Chiangrai_2021_GH010140_7.jpg",
+        "local_file": "images/val/17e3e599276a.jpg"
+      },
+      {
+        "source_image_id": 44258,
+        "source_path": "/datasets/Chiangrai_2021/piles/Chiangrai_2021_GH060135_103.jpg",
+        "source_file_name": "Chiangrai_2021_GH060135_103.jpg",
+        "local_file": "images/val/1e3510414a9d.jpg"
+      },
+      {
+        "source_image_id": 13481,
+        "source_path": "/datasets/Rangsit_2021/GX144613/Rangsit_2021_GX144613_101.jpg",
+        "source_file_name": "Rangsit_2021_GX144613_101.jpg",
+        "local_file": "images/val/29d91c8805ec.jpg"
+      },
+      {
+        "source_image_id": 47284,
+        "source_path": "/datasets/Chiangrai_2021/GH010107/Chiangrai_2021_GH010107_249.jpg",
+        "source_file_name": "Chiangrai_2021_GH010107_249.jpg",
+        "local_file": "images/val/2af4bf452b37.jpg"
+      },
+      {
+        "source_image_id": 48106,
+        "source_path": "/datasets/Chiangrai_2021/GH010107/FPN/Chiangrai_2021_GH010107_46.jpg",
+        "source_file_name": "Chiangrai_2021_GH010107_46.jpg",
+        "local_file": "images/val/2c7fabe5f019.jpg"
+      },
+      {
+        "source_image_id": 46877,
+        "source_path": "/datasets/Chiangrai_2021/GH010115/Chiangrai_2021_GH010115_97.jpg",
+        "source_file_name": "Chiangrai_2021_GH010115_97.jpg",
+        "local_file": "images/val/2e8626952936.jpg"
+      },
+      {
+        "source_image_id": 46634,
+        "source_path": "/datasets/Chiangrai_2021/GH020112/Chiangrai_2021_GH020112_72.jpg",
+        "source_file_name": "Chiangrai_2021_GH020112_72.jpg",
+        "local_file": "images/val/2e90f3c755e9.jpg"
+      },
+      {
+        "source_image_id": 47447,
+        "source_path": "/datasets/Chiangrai_2021/GH010132/Chiangrai_2021_GH010132_361.jpg",
+        "source_file_name": "Chiangrai_2021_GH010132_361.jpg",
+        "local_file": "images/val/313344fa41b0.jpg"
+      },
+      {
+        "source_image_id": 7513,
+        "source_path": "/datasets/Rangsit_2021/GX154613/Rangsit_2021_GX154613_288.jpg",
+        "source_file_name": "Rangsit_2021_GX154613_288.jpg",
+        "local_file": "images/val/31b0a1cb161c.jpg"
+      },
+      {
+        "source_image_id": 7523,
+        "source_path": "/datasets/Rangsit_2021/GX154613/Rangsit_2021_GX154613_47.jpg",
+        "source_file_name": "Rangsit_2021_GX154613_47.jpg",
+        "local_file": "images/val/3399e9471dd7.jpg"
+      },
+      {
+        "source_image_id": 47173,
+        "source_path": "/datasets/Chiangrai_2021/GH010135/Chiangrai_2021_GH010135_199.jpg",
+        "source_file_name": "Chiangrai_2021_GH010135_199.jpg",
+        "local_file": "images/val/35adc41722f9.jpg"
+      },
+      {
+        "source_image_id": 47902,
+        "source_path": "/datasets/Chiangrai_2021/GH010103/FPN/Chiangrai_2021_GH010103_132.jpg",
+        "source_file_name": "Chiangrai_2021_GH010103_132.jpg",
+        "local_file": "images/val/37331e85dc99.jpg"
+      },
+      {
+        "source_image_id": 47688,
+        "source_path": "/datasets/Chiangrai_2021/GH020104/Chiangrai_2021_GH020104_344.jpg",
+        "source_file_name": "Chiangrai_2021_GH020104_344.jpg",
+        "local_file": "images/val/38160af27f86.jpg"
+      },
+      {
+        "source_image_id": 46871,
+        "source_path": "/datasets/Chiangrai_2021/GH010115/Chiangrai_2021_GH010115_25.jpg",
+        "source_file_name": "Chiangrai_2021_GH010115_25.jpg",
+        "local_file": "images/val/38ab46a755e4.jpg"
+      },
+      {
+        "source_image_id": 10174,
+        "source_path": "/datasets/Rangsit_2021/GX094613/Rangsit_2021_GX094613_315.jpg",
+        "source_file_name": "Rangsit_2021_GX094613_315.jpg",
+        "local_file": "images/val/3f35217eeeda.jpg"
+      },
+      {
+        "source_image_id": 47130,
+        "source_path": "/datasets/Chiangrai_2021/GH010146/Chiangrai_2021_GH010146_250.jpg",
+        "source_file_name": "Chiangrai_2021_GH010146_250.jpg",
+        "local_file": "images/val/43931e2a3641.jpg"
+      },
+      {
+        "source_image_id": 3350,
+        "source_path": "/datasets/Taladthai_2021/GX024429/Taladthai_2021_GX024429_007.jpg",
+        "source_file_name": "Taladthai_2021_GX024429_007.jpg",
+        "local_file": "images/val/48de3329dfdd.jpg"
+      },
+      {
+        "source_image_id": 4202,
+        "source_path": "/datasets/Taladthai_2021/GX064429/Taladthai_2021_GX064429_063.jpg",
+        "source_file_name": "Taladthai_2021_GX064429_063.jpg",
+        "local_file": "images/val/4c06961b2e9a.jpg"
+      },
+      {
+        "source_image_id": 7237,
+        "source_path": "/datasets/Rangsit_2021/GX154613/Rangsit_2021_GX154613_276.jpg",
+        "source_file_name": "Rangsit_2021_GX154613_276.jpg",
+        "local_file": "images/val/4c6021d884f2.jpg"
+      },
+      {
+        "source_image_id": 8426,
+        "source_path": "/datasets/Rangsit_2021/GX054613/Rangsit_2021_GX054613_208.jpg",
+        "source_file_name": "Rangsit_2021_GX054613_208.jpg",
+        "local_file": "images/val/4dd0d056d292.jpg"
+      },
+      {
+        "source_image_id": 47256,
+        "source_path": "/datasets/Chiangrai_2021/GH020107/Chiangrai_2021_GH020107_239.jpg",
+        "source_file_name": "Chiangrai_2021_GH020107_239.jpg",
+        "local_file": "images/val/57327ddaa409.jpg"
+      },
+      {
+        "source_image_id": 48293,
+        "source_path": "/datasets/Chiangrai_2021/GH010124/FPN/Chiangrai_2021_GH010124_0.jpg",
+        "source_file_name": "Chiangrai_2021_GH010124_0.jpg",
+        "local_file": "images/val/60924a66f880.jpg"
+      },
+      {
+        "source_image_id": 9009,
+        "source_path": "/datasets/Rangsit_2021/GX024613/Rangsit_2021_GX024613_266.jpg",
+        "source_file_name": "Rangsit_2021_GX024613_266.jpg",
+        "local_file": "images/val/624d094a9a38.jpg"
+      },
+      {
+        "source_image_id": 48109,
+        "source_path": "/datasets/Chiangrai_2021/GH010107/FPN/Chiangrai_2021_GH010107_50.jpg",
+        "source_file_name": "Chiangrai_2021_GH010107_50.jpg",
+        "local_file": "images/val/6ab72f0c9d1f.jpg"
+      },
+      {
+        "source_image_id": 46766,
+        "source_path": "/datasets/Chiangrai_2021/GH010130/Chiangrai_2021_GH010130_348.jpg",
+        "source_file_name": "Chiangrai_2021_GH010130_348.jpg",
+        "local_file": "images/val/75db61547667.jpg"
+      },
+      {
+        "source_image_id": 47051,
+        "source_path": "/datasets/Chiangrai_2021/GH020128/Chiangrai_2021_GH020128_257.jpg",
+        "source_file_name": "Chiangrai_2021_GH020128_257.jpg",
+        "local_file": "images/val/76a04c51ff06.jpg"
+      },
+      {
+        "source_image_id": 53917,
+        "source_path": "/datasets/Chiangrai_2021/GH010148/FPN/Chiangrai_2021_GH010148_52.jpg",
+        "source_file_name": "Chiangrai_2021_GH010148_52.jpg",
+        "local_file": "images/val/782ddedb4eea.jpg"
+      },
+      {
+        "source_image_id": 7253,
+        "source_path": "/datasets/Rangsit_2021/GX154613/Rangsit_2021_GX154613_130.jpg",
+        "source_file_name": "Rangsit_2021_GX154613_130.jpg",
+        "local_file": "images/val/868e24eed102.jpg"
+      },
+      {
+        "source_image_id": 47373,
+        "source_path": "/datasets/Chiangrai_2021/GH020124/Chiangrai_2021_GH020124_125.jpg",
+        "source_file_name": "Chiangrai_2021_GH020124_125.jpg",
+        "local_file": "images/val/8a096b2ec8ab.jpg"
+      },
+      {
+        "source_image_id": 8249,
+        "source_path": "/datasets/Rangsit_2021/GX054613/Rangsit_2021_GX054613_96.jpg",
+        "source_file_name": "Rangsit_2021_GX054613_96.jpg",
+        "local_file": "images/val/98848099354b.jpg"
+      },
+      {
+        "source_image_id": 13447,
+        "source_path": "/datasets/Rangsit_2021/GX144613/Rangsit_2021_GX144613_288.jpg",
+        "source_file_name": "Rangsit_2021_GX144613_288.jpg",
+        "local_file": "images/val/999ff8e50b7c.jpg"
+      },
+      {
+        "source_image_id": 47444,
+        "source_path": "/datasets/Chiangrai_2021/GH010132/Chiangrai_2021_GH010132_421.jpg",
+        "source_file_name": "Chiangrai_2021_GH010132_421.jpg",
+        "local_file": "images/val/a1e27ab5779b.jpg"
+      },
+      {
+        "source_image_id": 48145,
+        "source_path": "/datasets/Chiangrai_2021/GH010118/FPN/Chiangrai_2021_GH010118_131.jpg",
+        "source_file_name": "Chiangrai_2021_GH010118_131.jpg",
+        "local_file": "images/val/a66cc9748683.jpg"
+      },
+      {
+        "source_image_id": 7377,
+        "source_path": "/datasets/Rangsit_2021/GX154613/Rangsit_2021_GX154613_284.jpg",
+        "source_file_name": "Rangsit_2021_GX154613_284.jpg",
+        "local_file": "images/val/a858164a1580.jpg"
+      },
+      {
+        "source_image_id": 7498,
+        "source_path": "/datasets/Rangsit_2021/GX154613/Rangsit_2021_GX154613_39.jpg",
+        "source_file_name": "Rangsit_2021_GX154613_39.jpg",
+        "local_file": "images/val/aa912ff6eeae.jpg"
+      },
+      {
+        "source_image_id": 47364,
+        "source_path": "/datasets/Chiangrai_2021/GH020124/Chiangrai_2021_GH020124_191.jpg",
+        "source_file_name": "Chiangrai_2021_GH020124_191.jpg",
+        "local_file": "images/val/ac783f761874.jpg"
+      },
+      {
+        "source_image_id": 46924,
+        "source_path": "/datasets/Chiangrai_2021/GH010140/Chiangrai_2021_GH010140_439.jpg",
+        "source_file_name": "Chiangrai_2021_GH010140_439.jpg",
+        "local_file": "images/val/ae6e300f3dca.jpg"
+      },
+      {
+        "source_image_id": 48199,
+        "source_path": "/datasets/Chiangrai_2021/GH010122/FPN/Chiangrai_2021_GH010122_127.jpg",
+        "source_file_name": "Chiangrai_2021_GH010122_127.jpg",
+        "local_file": "images/val/ae7deba3783c.jpg"
+      },
+      {
+        "source_image_id": 46783,
+        "source_path": "/datasets/Chiangrai_2021/GH010106/Chiangrai_2021_GH010106_190.jpg",
+        "source_file_name": "Chiangrai_2021_GH010106_190.jpg",
+        "local_file": "images/val/afd00100bd81.jpg"
+      },
+      {
+        "source_image_id": 48305,
+        "source_path": "/datasets/Chiangrai_2021/GH010124/FPN/Chiangrai_2021_GH010124_3.jpg",
+        "source_file_name": "Chiangrai_2021_GH010124_3.jpg",
+        "local_file": "images/val/b7ed403446c7.jpg"
+      },
+      {
+        "source_image_id": 7258,
+        "source_path": "/datasets/Rangsit_2021/GX154613/Rangsit_2021_GX154613_22.jpg",
+        "source_file_name": "Rangsit_2021_GX154613_22.jpg",
+        "local_file": "images/val/bf553bcc9bd1.jpg"
+      },
+      {
+        "source_image_id": 7503,
+        "source_path": "/datasets/Rangsit_2021/GX154613/Rangsit_2021_GX154613_109.jpg",
+        "source_file_name": "Rangsit_2021_GX154613_109.jpg",
+        "local_file": "images/val/c57f4e7ac7bb.jpg"
+      },
+      {
+        "source_image_id": 3375,
+        "source_path": "/datasets/Taladthai_2021/GX024429/Taladthai_2021_GX024429_055.jpg",
+        "source_file_name": "Taladthai_2021_GX024429_055.jpg",
+        "local_file": "images/val/c5cef78a63a9.jpg"
+      },
+      {
+        "source_image_id": 47041,
+        "source_path": "/datasets/Chiangrai_2021/GH020128/Chiangrai_2021_GH020128_35.jpg",
+        "source_file_name": "Chiangrai_2021_GH020128_35.jpg",
+        "local_file": "images/val/c7ce074dadbb.jpg"
+      },
+      {
+        "source_image_id": 48036,
+        "source_path": "/datasets/Chiangrai_2021/GH010106/FPN/Chiangrai_2021_GH010106_21.jpg",
+        "source_file_name": "Chiangrai_2021_GH010106_21.jpg",
+        "local_file": "images/val/cd818bb23c56.jpg"
+      },
+      {
+        "source_image_id": 7425,
+        "source_path": "/datasets/Rangsit_2021/GX154613/Rangsit_2021_GX154613_277.jpg",
+        "source_file_name": "Rangsit_2021_GX154613_277.jpg",
+        "local_file": "images/val/ce29ef7b1289.jpg"
+      },
+      {
+        "source_image_id": 44337,
+        "source_path": "/datasets/Chiangrai_2021/piles/Chiangrai_2021_GH180109_96.jpg",
+        "source_file_name": "Chiangrai_2021_GH180109_96.jpg",
+        "local_file": "images/val/d11068466288.jpg"
+      },
+      {
+        "source_image_id": 46801,
+        "source_path": "/datasets/Chiangrai_2021/GH020106/Chiangrai_2021_GH020106_403.jpg",
+        "source_file_name": "Chiangrai_2021_GH020106_403.jpg",
+        "local_file": "images/val/d86d5d3220d3.jpg"
+      },
+      {
+        "source_image_id": 4258,
+        "source_path": "/datasets/Taladthai_2021/GX064429/Taladthai_2021_GX064429_148.jpg",
+        "source_file_name": "Taladthai_2021_GX064429_148.jpg",
+        "local_file": "images/val/da5882e211f7.jpg"
+      },
+      {
+        "source_image_id": 8316,
+        "source_path": "/datasets/Rangsit_2021/GX054613/Rangsit_2021_GX054613_39.jpg",
+        "source_file_name": "Rangsit_2021_GX054613_39.jpg",
+        "local_file": "images/val/de1576e4b164.jpg"
+      },
+      {
+        "source_image_id": 10114,
+        "source_path": "/datasets/Rangsit_2021/GX094613/Rangsit_2021_GX094613_190.jpg",
+        "source_file_name": "Rangsit_2021_GX094613_190.jpg",
+        "local_file": "images/val/e12d384a4030.jpg"
+      },
+      {
+        "source_image_id": 7479,
+        "source_path": "/datasets/Rangsit_2021/GX154613/Rangsit_2021_GX154613_83.jpg",
+        "source_file_name": "Rangsit_2021_GX154613_83.jpg",
+        "local_file": "images/val/e23da6ae1298.jpg"
+      },
+      {
+        "source_image_id": 3305,
+        "source_path": "/datasets/Taladthai_2021/GX024429/Taladthai_2021_GX024429_024.jpg",
+        "source_file_name": "Taladthai_2021_GX024429_024.jpg",
+        "local_file": "images/val/e2faa883f84b.jpg"
+      },
+      {
+        "source_image_id": 53921,
+        "source_path": "/datasets/Chiangrai_2021/GH010148/FPN/Chiangrai_2021_GH010148_60.jpg",
+        "source_file_name": "Chiangrai_2021_GH010148_60.jpg",
+        "local_file": "images/val/e9ab04547e8b.jpg"
+      },
+      {
+        "source_image_id": 53341,
+        "source_path": "/datasets/Chiangrai_2021/GH010130/FPN/Chiangrai_2021_GH010130_455.jpg",
+        "source_file_name": "Chiangrai_2021_GH010130_455.jpg",
+        "local_file": "images/val/f043b1499224.jpg"
+      },
+      {
+        "source_image_id": 53342,
+        "source_path": "/datasets/Chiangrai_2021/GH010130/FPN/Chiangrai_2021_GH010130_268.jpg",
+        "source_file_name": "Chiangrai_2021_GH010130_268.jpg",
+        "local_file": "images/val/f0fbaeba362b.jpg"
+      }
+    ],
+    "test": [
+      {
+        "source_image_id": 47112,
+        "source_path": "/datasets/Chiangrai_2021/GH010114/Chiangrai_2021_GH010114_405.jpg",
+        "source_file_name": "Chiangrai_2021_GH010114_405.jpg",
+        "local_file": "images/test/02ef14cf31d8.jpg"
+      },
+      {
+        "source_image_id": 7741,
+        "source_path": "/datasets/Rangsit_2021/GX114614/Rangsit_2021_GX114614_110.jpg",
+        "source_file_name": "Rangsit_2021_GX114614_110.jpg",
+        "local_file": "images/test/030211c2695f.jpg"
+      },
+      {
+        "source_image_id": 46771,
+        "source_path": "/datasets/Chiangrai_2021/GH010142/Chiangrai_2021_GH010142_18.jpg",
+        "source_file_name": "Chiangrai_2021_GH010142_18.jpg",
+        "local_file": "images/test/04f2bb3bde50.jpg"
+      },
+      {
+        "source_image_id": 48246,
+        "source_path": "/datasets/Chiangrai_2021/GH010116/FPN/Chiangrai_2021_GH010116_301.jpg",
+        "source_file_name": "Chiangrai_2021_GH010116_301.jpg",
+        "local_file": "images/test/09ae58c61080.jpg"
+      },
+      {
+        "source_image_id": 7819,
+        "source_path": "/datasets/Rangsit_2021/GX114614/Rangsit_2021_GX114614_16.jpg",
+        "source_file_name": "Rangsit_2021_GX114614_16.jpg",
+        "local_file": "images/test/1175f46fb750.jpg"
+      },
+      {
+        "source_image_id": 48334,
+        "source_path": "/datasets/Chiangrai_2021/GH010123/FPN/Chiangrai_2021_GH010123_57.jpg",
+        "source_file_name": "Chiangrai_2021_GH010123_57.jpg",
+        "local_file": "images/test/1409bcab0ab6.jpg"
+      },
+      {
+        "source_image_id": 7759,
+        "source_path": "/datasets/Rangsit_2021/GX114614/Rangsit_2021_GX114614_111.jpg",
+        "source_file_name": "Rangsit_2021_GX114614_111.jpg",
+        "local_file": "images/test/177c33c1ea7d.jpg"
+      },
+      {
+        "source_image_id": 46960,
+        "source_path": "/datasets/Chiangrai_2021/GH010136/Chiangrai_2021_GH010136_76.jpg",
+        "source_file_name": "Chiangrai_2021_GH010136_76.jpg",
+        "local_file": "images/test/18f1b3b60fb5.jpg"
+      },
+      {
+        "source_image_id": 47099,
+        "source_path": "/datasets/Chiangrai_2021/GH010114/Chiangrai_2021_GH010114_48.jpg",
+        "source_file_name": "Chiangrai_2021_GH010114_48.jpg",
+        "local_file": "images/test/1aacc6bbd5a2.jpg"
+      },
+      {
+        "source_image_id": 7752,
+        "source_path": "/datasets/Rangsit_2021/GX114614/Rangsit_2021_GX114614_82.jpg",
+        "source_file_name": "Rangsit_2021_GX114614_82.jpg",
+        "local_file": "images/test/1b3c87ecd999.jpg"
+      },
+      {
+        "source_image_id": 7951,
+        "source_path": "/datasets/Rangsit_2021/GX114614/Rangsit_2021_GX114614_51.jpg",
+        "source_file_name": "Rangsit_2021_GX114614_51.jpg",
+        "local_file": "images/test/1b8ba9dcc14e.jpg"
+      },
+      {
+        "source_image_id": 7967,
+        "source_path": "/datasets/Rangsit_2021/GX114614/Rangsit_2021_GX114614_103.jpg",
+        "source_file_name": "Rangsit_2021_GX114614_103.jpg",
+        "local_file": "images/test/1cb744b3ee66.jpg"
+      },
+      {
+        "source_image_id": 46983,
+        "source_path": "/datasets/Chiangrai_2021/GH010118/Chiangrai_2021_GH010118_47.jpg",
+        "source_file_name": "Chiangrai_2021_GH010118_47.jpg",
+        "local_file": "images/test/1d16e3298c40.jpg"
+      },
+      {
+        "source_image_id": 7860,
+        "source_path": "/datasets/Rangsit_2021/GX114614/Rangsit_2021_GX114614_309.jpg",
+        "source_file_name": "Rangsit_2021_GX114614_309.jpg",
+        "local_file": "images/test/223dd2baf6ac.jpg"
+      },
+      {
+        "source_image_id": 47010,
+        "source_path": "/datasets/Chiangrai_2021/GH010127/Chiangrai_2021_GH010127_67.jpg",
+        "source_file_name": "Chiangrai_2021_GH010127_67.jpg",
+        "local_file": "images/test/227d32739cb9.jpg"
+      },
+      {
+        "source_image_id": 7875,
+        "source_path": "/datasets/Rangsit_2021/GX114614/Rangsit_2021_GX114614_211.jpg",
+        "source_file_name": "Rangsit_2021_GX114614_211.jpg",
+        "local_file": "images/test/249f315361bb.jpg"
+      },
+      {
+        "source_image_id": 3631,
+        "source_path": "/datasets/Taladthai_2021/GX024430/Taladthai_2021_GX024430_201.jpg",
+        "source_file_name": "Taladthai_2021_GX024430_201.jpg",
+        "local_file": "images/test/289b995c6f26.jpg"
+      },
+      {
+        "source_image_id": 4995,
+        "source_path": "/datasets/Taladthai_2021/GX014430/Taladthai_2021_GX014430_110.jpg",
+        "source_file_name": "Taladthai_2021_GX014430_110.jpg",
+        "local_file": "images/test/28b5e247c510.jpg"
+      },
+      {
+        "source_image_id": 10973,
+        "source_path": "/datasets/Rangsit_2021/GX174613/Rangsit_2021_GX174613_140.jpg",
+        "source_file_name": "Rangsit_2021_GX174613_140.jpg",
+        "local_file": "images/test/2c4db4c43052.jpg"
+      },
+      {
+        "source_image_id": 7758,
+        "source_path": "/datasets/Rangsit_2021/GX114614/Rangsit_2021_GX114614_117.jpg",
+        "source_file_name": "Rangsit_2021_GX114614_117.jpg",
+        "local_file": "images/test/2c6e458462c8.jpg"
+      },
+      {
+        "source_image_id": 46712,
+        "source_path": "/datasets/Chiangrai_2021/GH010105/Chiangrai_2021_GH010105_109.jpg",
+        "source_file_name": "Chiangrai_2021_GH010105_109.jpg",
+        "local_file": "images/test/31c38103179e.jpg"
+      },
+      {
+        "source_image_id": 3455,
+        "source_path": "/datasets/Taladthai_2021/GX024430/Taladthai_2021_GX024430_265.jpg",
+        "source_file_name": "Taladthai_2021_GX024430_265.jpg",
+        "local_file": "images/test/32d7bc091c11.jpg"
+      },
+      {
+        "source_image_id": 7971,
+        "source_path": "/datasets/Rangsit_2021/GX114614/Rangsit_2021_GX114614_135.jpg",
+        "source_file_name": "Rangsit_2021_GX114614_135.jpg",
+        "local_file": "images/test/35533dafbb50.jpg"
+      },
+      {
+        "source_image_id": 47877,
+        "source_path": "/datasets/Chiangrai_2021/GH010104/FPN/Chiangrai_2021_GH010104_252.jpg",
+        "source_file_name": "Chiangrai_2021_GH010104_252.jpg",
+        "local_file": "images/test/3654bed9e7f2.jpg"
+      },
+      {
+        "source_image_id": 3661,
+        "source_path": "/datasets/Taladthai_2021/GX024430/Taladthai_2021_GX024430_132.jpg",
+        "source_file_name": "Taladthai_2021_GX024430_132.jpg",
+        "local_file": "images/test/3802934a8f10.jpg"
+      },
+      {
+        "source_image_id": 5028,
+        "source_path": "/datasets/Taladthai_2021/GX014430/Taladthai_2021_GX014430_236.jpg",
+        "source_file_name": "Taladthai_2021_GX014430_236.jpg",
+        "local_file": "images/test/3afdd7587bdd.jpg"
+      },
+      {
+        "source_image_id": 7811,
+        "source_path": "/datasets/Rangsit_2021/GX114614/Rangsit_2021_GX114614_195.jpg",
+        "source_file_name": "Rangsit_2021_GX114614_195.jpg",
+        "local_file": "images/test/3b43c10572bc.jpg"
+      },
+      {
+        "source_image_id": 7865,
+        "source_path": "/datasets/Rangsit_2021/GX114614/Rangsit_2021_GX114614_260.jpg",
+        "source_file_name": "Rangsit_2021_GX114614_260.jpg",
+        "local_file": "images/test/40a89d38c29c.jpg"
+      },
+      {
+        "source_image_id": 7897,
+        "source_path": "/datasets/Rangsit_2021/GX114614/Rangsit_2021_GX114614_277.jpg",
+        "source_file_name": "Rangsit_2021_GX114614_277.jpg",
+        "local_file": "images/test/43fdfd57daf2.jpg"
+      },
+      {
+        "source_image_id": 4993,
+        "source_path": "/datasets/Taladthai_2021/GX014430/Taladthai_2021_GX014430_052.jpg",
+        "source_file_name": "Taladthai_2021_GX014430_052.jpg",
+        "local_file": "images/test/4688d40994b2.jpg"
+      },
+      {
+        "source_image_id": 7837,
+        "source_path": "/datasets/Rangsit_2021/GX114614/Rangsit_2021_GX114614_238.jpg",
+        "source_file_name": "Rangsit_2021_GX114614_238.jpg",
+        "local_file": "images/test/48fa28c9d69d.jpg"
+      },
+      {
+        "source_image_id": 48265,
+        "source_path": "/datasets/Chiangrai_2021/GH010111/FPN/Chiangrai_2021_GH010111_66.jpg",
+        "source_file_name": "Chiangrai_2021_GH010111_66.jpg",
+        "local_file": "images/test/4a3bffa7519f.jpg"
+      },
+      {
+        "source_image_id": 14446,
+        "source_path": "/datasets/Rangsit_2021/GX074614/Rangsit_2021_GX074614_57.jpg",
+        "source_file_name": "Rangsit_2021_GX074614_57.jpg",
+        "local_file": "images/test/4d0158d49fb0.jpg"
+      },
+      {
+        "source_image_id": 7808,
+        "source_path": "/datasets/Rangsit_2021/GX114614/Rangsit_2021_GX114614_22.jpg",
+        "source_file_name": "Rangsit_2021_GX114614_22.jpg",
+        "local_file": "images/test/4d7f99ed1728.jpg"
+      },
+      {
+        "source_image_id": 7817,
+        "source_path": "/datasets/Rangsit_2021/GX114614/Rangsit_2021_GX114614_59.jpg",
+        "source_file_name": "Rangsit_2021_GX114614_59.jpg",
+        "local_file": "images/test/4dbe1b55eb93.jpg"
+      },
+      {
+        "source_image_id": 7740,
+        "source_path": "/datasets/Rangsit_2021/GX114614/Rangsit_2021_GX114614_289.jpg",
+        "source_file_name": "Rangsit_2021_GX114614_289.jpg",
+        "local_file": "images/test/52b541ddc824.jpg"
+      },
+      {
+        "source_image_id": 3406,
+        "source_path": "/datasets/Taladthai_2021/GX024430/Taladthai_2021_GX024430_248.jpg",
+        "source_file_name": "Taladthai_2021_GX024430_248.jpg",
+        "local_file": "images/test/52d4da4f5cb0.jpg"
+      },
+      {
+        "source_image_id": 46962,
+        "source_path": "/datasets/Chiangrai_2021/GH010136/Chiangrai_2021_GH010136_20.jpg",
+        "source_file_name": "Chiangrai_2021_GH010136_20.jpg",
+        "local_file": "images/test/56f1cf96cf8e.jpg"
+      },
+      {
+        "source_image_id": 10919,
+        "source_path": "/datasets/Rangsit_2021/GX174613/Rangsit_2021_GX174613_236.jpg",
+        "source_file_name": "Rangsit_2021_GX174613_236.jpg",
+        "local_file": "images/test/5a6d641fa156.jpg"
+      },
+      {
+        "source_image_id": 53812,
+        "source_path": "/datasets/Chiangrai_2021/GH010138/FPN/Chiangrai_2021_GH010138_58.jpg",
+        "source_file_name": "Chiangrai_2021_GH010138_58.jpg",
+        "local_file": "images/test/5c0fdeafd64d.jpg"
+      },
+      {
+        "source_image_id": 7764,
+        "source_path": "/datasets/Rangsit_2021/GX114614/Rangsit_2021_GX114614_31.jpg",
+        "source_file_name": "Rangsit_2021_GX114614_31.jpg",
+        "local_file": "images/test/5ef50429c29a.jpg"
+      },
+      {
+        "source_image_id": 47052,
+        "source_path": "/datasets/Chiangrai_2021/GH010104/Chiangrai_2021_GH010104_61.jpg",
+        "source_file_name": "Chiangrai_2021_GH010104_61.jpg",
+        "local_file": "images/test/632911374e66.jpg"
+      },
+      {
+        "source_image_id": 10384,
+        "source_path": "/datasets/Rangsit_2021/GX044613/Rangsit_2021_GX044613_199.jpg",
+        "source_file_name": "Rangsit_2021_GX044613_199.jpg",
+        "local_file": "images/test/63618ba3f985.jpg"
+      },
+      {
+        "source_image_id": 4947,
+        "source_path": "/datasets/Taladthai_2021/GX014430/Taladthai_2021_GX014430_283.jpg",
+        "source_file_name": "Taladthai_2021_GX014430_283.jpg",
+        "local_file": "images/test/65c2d5b93ea9.jpg"
+      },
+      {
+        "source_image_id": 53643,
+        "source_path": "/datasets/Chiangrai_2021/GH010128/FPN/Chiangrai_2021_GH010128_117.jpg",
+        "source_file_name": "Chiangrai_2021_GH010128_117.jpg",
+        "local_file": "images/test/66a7fa37903c.jpg"
+      },
+      {
+        "source_image_id": 3603,
+        "source_path": "/datasets/Taladthai_2021/GX024430/Taladthai_2021_GX024430_220.jpg",
+        "source_file_name": "Taladthai_2021_GX024430_220.jpg",
+        "local_file": "images/test/6efa1f56dcf0.jpg"
+      },
+      {
+        "source_image_id": 53447,
+        "source_path": "/datasets/Chiangrai_2021/GH010140/FPN/Chiangrai_2021_GH010140_6.jpg",
+        "source_file_name": "Chiangrai_2021_GH010140_6.jpg",
+        "local_file": "images/test/762a65f305e5.jpg"
+      },
+      {
+        "source_image_id": 3400,
+        "source_path": "/datasets/Taladthai_2021/GX024430/Taladthai_2021_GX024430_134.jpg",
+        "source_file_name": "Taladthai_2021_GX024430_134.jpg",
+        "local_file": "images/test/78047e6471b9.jpg"
+      },
+      {
+        "source_image_id": 48178,
+        "source_path": "/datasets/Chiangrai_2021/GH010114/FPN/Chiangrai_2021_GH010114_277.jpg",
+        "source_file_name": "Chiangrai_2021_GH010114_277.jpg",
+        "local_file": "images/test/7c3d1af80cbe.jpg"
+      },
+      {
+        "source_image_id": 3655,
+        "source_path": "/datasets/Taladthai_2021/GX024430/Taladthai_2021_GX024430_165.jpg",
+        "source_file_name": "Taladthai_2021_GX024430_165.jpg",
+        "local_file": "images/test/7d2bff68a413.jpg"
+      },
+      {
+        "source_image_id": 7845,
+        "source_path": "/datasets/Rangsit_2021/GX114614/Rangsit_2021_GX114614_264.jpg",
+        "source_file_name": "Rangsit_2021_GX114614_264.jpg",
+        "local_file": "images/test/8060a6f3c628.jpg"
+      },
+      {
+        "source_image_id": 5638,
+        "source_path": "/datasets/Taladthai_2021/GX064430/Taladthai_2021_GX064430_263.jpg",
+        "source_file_name": "Taladthai_2021_GX064430_263.jpg",
+        "local_file": "images/test/8495f27f9ed1.jpg"
+      },
+      {
+        "source_image_id": 10349,
+        "source_path": "/datasets/Rangsit_2021/GX044613/Rangsit_2021_GX044613_216.jpg",
+        "source_file_name": "Rangsit_2021_GX044613_216.jpg",
+        "local_file": "images/test/84984bf46b75.jpg"
+      },
+      {
+        "source_image_id": 7836,
+        "source_path": "/datasets/Rangsit_2021/GX114614/Rangsit_2021_GX114614_86.jpg",
+        "source_file_name": "Rangsit_2021_GX114614_86.jpg",
+        "local_file": "images/test/84c060c79344.jpg"
+      },
+      {
+        "source_image_id": 53320,
+        "source_path": "/datasets/Chiangrai_2021/GH010147/FPN/Chiangrai_2021_GH010147_29.jpg",
+        "source_file_name": "Chiangrai_2021_GH010147_29.jpg",
+        "local_file": "images/test/859ec5308104.jpg"
+      },
+      {
+        "source_image_id": 47080,
+        "source_path": "/datasets/Chiangrai_2021/GH010104/Chiangrai_2021_GH010104_217.jpg",
+        "source_file_name": "Chiangrai_2021_GH010104_217.jpg",
+        "local_file": "images/test/85b2605a3b26.jpg"
+      },
+      {
+        "source_image_id": 12359,
+        "source_path": "/datasets/Rangsit_2021/GX044614/Rangsit_2021_GX044614_11.jpg",
+        "source_file_name": "Rangsit_2021_GX044614_11.jpg",
+        "local_file": "images/test/8d52e59d0e3e.jpg"
+      },
+      {
+        "source_image_id": 47319,
+        "source_path": "/datasets/Chiangrai_2021/GH010116/Chiangrai_2021_GH010116_353.jpg",
+        "source_file_name": "Chiangrai_2021_GH010116_353.jpg",
+        "local_file": "images/test/9670dc952c0a.jpg"
+      },
+      {
+        "source_image_id": 48213,
+        "source_path": "/datasets/Chiangrai_2021/GH010116/FPN/Chiangrai_2021_GH010116_7.jpg",
+        "source_file_name": "Chiangrai_2021_GH010116_7.jpg",
+        "local_file": "images/test/9d263f3fd391.jpg"
+      },
+      {
+        "source_image_id": 7914,
+        "source_path": "/datasets/Rangsit_2021/GX114614/Rangsit_2021_GX114614_88.jpg",
+        "source_file_name": "Rangsit_2021_GX114614_88.jpg",
+        "local_file": "images/test/a1c47eb1d6c9.jpg"
+      },
+      {
+        "source_image_id": 46609,
+        "source_path": "/datasets/Chiangrai_2021/GH010147/Chiangrai_2021_GH010147_30.jpg",
+        "source_file_name": "Chiangrai_2021_GH010147_30.jpg",
+        "local_file": "images/test/a4d22041efcb.jpg"
+      },
+      {
+        "source_image_id": 14377,
+        "source_path": "/datasets/Rangsit_2021/GX074614/Rangsit_2021_GX074614_280.jpg",
+        "source_file_name": "Rangsit_2021_GX074614_280.jpg",
+        "local_file": "images/test/a4feb32f0134.jpg"
+      },
+      {
+        "source_image_id": 7746,
+        "source_path": "/datasets/Rangsit_2021/GX114614/Rangsit_2021_GX114614_139.jpg",
+        "source_file_name": "Rangsit_2021_GX114614_139.jpg",
+        "local_file": "images/test/a72d24e72aa9.jpg"
+      },
+      {
+        "source_image_id": 47344,
+        "source_path": "/datasets/Chiangrai_2021/GH010116/Chiangrai_2021_GH010116_363.jpg",
+        "source_file_name": "Chiangrai_2021_GH010116_363.jpg",
+        "local_file": "images/test/aa64eb4f2848.jpg"
+      },
+      {
+        "source_image_id": 12344,
+        "source_path": "/datasets/Rangsit_2021/GX044614/Rangsit_2021_GX044614_250.jpg",
+        "source_file_name": "Rangsit_2021_GX044614_250.jpg",
+        "local_file": "images/test/ac7798679bc6.jpg"
+      },
+      {
+        "source_image_id": 7802,
+        "source_path": "/datasets/Rangsit_2021/GX114614/Rangsit_2021_GX114614_205.jpg",
+        "source_file_name": "Rangsit_2021_GX114614_205.jpg",
+        "local_file": "images/test/ae16e151a7e4.jpg"
+      },
+      {
+        "source_image_id": 7861,
+        "source_path": "/datasets/Rangsit_2021/GX114614/Rangsit_2021_GX114614_53.jpg",
+        "source_file_name": "Rangsit_2021_GX114614_53.jpg",
+        "local_file": "images/test/bb9ee1a8ef0e.jpg"
+      },
+      {
+        "source_image_id": 48272,
+        "source_path": "/datasets/Chiangrai_2021/GH010111/FPN/Chiangrai_2021_GH010111_156.jpg",
+        "source_file_name": "Chiangrai_2021_GH010111_156.jpg",
+        "local_file": "images/test/bd2691e5282c.jpg"
+      },
+      {
+        "source_image_id": 3985,
+        "source_path": "/datasets/Taladthai_2021/GX044430/Taladthai_2021_GX044430_124.jpg",
+        "source_file_name": "Taladthai_2021_GX044430_124.jpg",
+        "local_file": "images/test/c5f7d7c3a6ed.jpg"
+      },
+      {
+        "source_image_id": 3478,
+        "source_path": "/datasets/Taladthai_2021/GX024430/Taladthai_2021_GX024430_180.jpg",
+        "source_file_name": "Taladthai_2021_GX024430_180.jpg",
+        "local_file": "images/test/cadb93a3ee57.jpg"
+      },
+      {
+        "source_image_id": 7840,
+        "source_path": "/datasets/Rangsit_2021/GX114614/Rangsit_2021_GX114614_108.jpg",
+        "source_file_name": "Rangsit_2021_GX114614_108.jpg",
+        "local_file": "images/test/d6b4877925ef.jpg"
+      },
+      {
+        "source_image_id": 46772,
+        "source_path": "/datasets/Chiangrai_2021/GH010142/Chiangrai_2021_GH010142_22.jpg",
+        "source_file_name": "Chiangrai_2021_GH010142_22.jpg",
+        "local_file": "images/test/d950a079920d.jpg"
+      },
+      {
+        "source_image_id": 5074,
+        "source_path": "/datasets/Taladthai_2021/GX014430/Taladthai_2021_GX014430_026.jpg",
+        "source_file_name": "Taladthai_2021_GX014430_026.jpg",
+        "local_file": "images/test/e0f3b2859b61.jpg"
+      },
+      {
+        "source_image_id": 7872,
+        "source_path": "/datasets/Rangsit_2021/GX114614/Rangsit_2021_GX114614_132.jpg",
+        "source_file_name": "Rangsit_2021_GX114614_132.jpg",
+        "local_file": "images/test/e101b3d8576d.jpg"
+      },
+      {
+        "source_image_id": 53910,
+        "source_path": "/datasets/Chiangrai_2021/GH010139/FPN/Chiangrai_2021_GH010139_89.jpg",
+        "source_file_name": "Chiangrai_2021_GH010139_89.jpg",
+        "local_file": "images/test/e1644f3d949b.jpg"
+      },
+      {
+        "source_image_id": 3651,
+        "source_path": "/datasets/Taladthai_2021/GX024430/Taladthai_2021_GX024430_118.jpg",
+        "source_file_name": "Taladthai_2021_GX024430_118.jpg",
+        "local_file": "images/test/e23ee3fe1995.jpg"
+      },
+      {
+        "source_image_id": 7778,
+        "source_path": "/datasets/Rangsit_2021/GX114614/Rangsit_2021_GX114614_261.jpg",
+        "source_file_name": "Rangsit_2021_GX114614_261.jpg",
+        "local_file": "images/test/e37d81be2e78.jpg"
+      },
+      {
+        "source_image_id": 53440,
+        "source_path": "/datasets/Chiangrai_2021/GH010140/FPN/Chiangrai_2021_GH010140_339.jpg",
+        "source_file_name": "Chiangrai_2021_GH010140_339.jpg",
+        "local_file": "images/test/e5c9cca306a8.jpg"
+      },
+      {
+        "source_image_id": 14471,
+        "source_path": "/datasets/Rangsit_2021/GX074614/Rangsit_2021_GX074614_243.jpg",
+        "source_file_name": "Rangsit_2021_GX074614_243.jpg",
+        "local_file": "images/test/e735dc636470.jpg"
+      },
+      {
+        "source_image_id": 3495,
+        "source_path": "/datasets/Taladthai_2021/GX024430/Taladthai_2021_GX024430_168.jpg",
+        "source_file_name": "Taladthai_2021_GX024430_168.jpg",
+        "local_file": "images/test/e8097e32de9a.jpg"
+      },
+      {
+        "source_image_id": 7887,
+        "source_path": "/datasets/Rangsit_2021/GX114614/Rangsit_2021_GX114614_250.jpg",
+        "source_file_name": "Rangsit_2021_GX114614_250.jpg",
+        "local_file": "images/test/ea888c106d63.jpg"
+      },
+      {
+        "source_image_id": 47955,
+        "source_path": "/datasets/Chiangrai_2021/GH010101/FPN/Chiangrai_2021_GH010101_273.jpg",
+        "source_file_name": "Chiangrai_2021_GH010101_273.jpg",
+        "local_file": "images/test/edd9bc9c158e.jpg"
+      },
+      {
+        "source_image_id": 5240,
+        "source_path": "/datasets/Taladthai_2021/GX014430/Taladthai_2021_GX014430_058.jpg",
+        "source_file_name": "Taladthai_2021_GX014430_058.jpg",
+        "local_file": "images/test/ee5b27e42f73.jpg"
+      },
+      {
+        "source_image_id": 5344,
+        "source_path": "/datasets/Taladthai_2021/GX064430/Taladthai_2021_GX064430_012.jpg",
+        "source_file_name": "Taladthai_2021_GX064430_012.jpg",
+        "local_file": "images/test/f449bb4ccacb.jpg"
+      },
+      {
+        "source_image_id": 47738,
+        "source_path": "/datasets/Chiangrai_2021/GH010139/Chiangrai_2021_GH010139_348.jpg",
+        "source_file_name": "Chiangrai_2021_GH010139_348.jpg",
+        "local_file": "images/test/f4b4e1afc145.jpg"
+      },
+      {
+        "source_image_id": 46727,
+        "source_path": "/datasets/Chiangrai_2021/GH010105/Chiangrai_2021_GH010105_76.jpg",
+        "source_file_name": "Chiangrai_2021_GH010105_76.jpg",
+        "local_file": "images/test/f71f79618f1e.jpg"
+      },
+      {
+        "source_image_id": 46999,
+        "source_path": "/datasets/Chiangrai_2021/GH010127/Chiangrai_2021_GH010127_28.jpg",
+        "source_file_name": "Chiangrai_2021_GH010127_28.jpg",
+        "local_file": "images/test/f7c2f256f27e.jpg"
+      },
+      {
+        "source_image_id": 48163,
+        "source_path": "/datasets/Chiangrai_2021/GH010114/FPN/Chiangrai_2021_GH010114_298.jpg",
+        "source_file_name": "Chiangrai_2021_GH010114_298.jpg",
+        "local_file": "images/test/f8aa01d7f6cf.jpg"
+      },
+      {
+        "source_image_id": 53900,
+        "source_path": "/datasets/Chiangrai_2021/GH010139/FPN/Chiangrai_2021_GH010139_97.jpg",
+        "source_file_name": "Chiangrai_2021_GH010139_97.jpg",
+        "local_file": "images/test/fe13e3c792a4.jpg"
+      },
+      {
+        "source_image_id": 3942,
+        "source_path": "/datasets/Taladthai_2021/GX044430/Taladthai_2021_GX044430_214.jpg",
+        "source_file_name": "Taladthai_2021_GX044430_214.jpg",
+        "local_file": "images/test/feb019ba8b69.jpg"
+      }
+    ]
+  }
+}

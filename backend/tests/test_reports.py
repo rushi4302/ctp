@@ -4,6 +4,7 @@ from app.core.roles import UserRole
 from app.core.security import create_access_token, hash_password
 from app.models.report import CivicIssue, Comment, Report, ReportStatusLog, Upvote
 from app.models.user import User
+from app.services.ai_service import AIService
 
 
 def test_create_report_json(client, citizen_headers, citizen_user):
@@ -25,6 +26,34 @@ def test_create_report_json(client, citizen_headers, citizen_user):
     assert data["status"] == "SUBMITTED"
     assert data["location_validation_status"] == "MISSING_METADATA"
     assert "id" in data
+
+
+def test_ai_recommendation_does_not_overwrite_citizen_selected_category(
+    client, citizen_headers, monkeypatch
+):
+    monkeypatch.setattr(
+        AIService,
+        "analyze_report",
+        lambda **_kwargs: {
+            "suggested_category": "Streetlight Issue",
+            "suggested_confidence": 0.73,
+            "primary_source": "nlp",
+            "confidence_calibrated": False,
+        },
+    )
+    response = client.post(
+        "/api/v1/reports",
+        headers=citizen_headers,
+        json={
+            "title": "Missed waste pickup",
+            "description": "Garbage has not been collected for several days.",
+            "category": "Garbage",
+            "latitude": 18.5204,
+            "longitude": 73.8567,
+        },
+    )
+    assert response.status_code == status.HTTP_201_CREATED
+    assert response.json()["category"] == "Garbage"
 
 
 def test_report_response_labels_synthetic_demo_records(client, citizen_headers):

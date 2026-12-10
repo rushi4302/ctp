@@ -73,6 +73,65 @@ def test_transparency_rejects_combined_ward_and_locality_filters(client):
     assert response.status_code == 422
 
 
+def test_public_transparency_excludes_synthetic_demo_issues_and_keeps_threshold(client, db):
+    for status in (
+        CivicIssueStatus.RESOLVED.value,
+        CivicIssueStatus.ASSIGNED.value,
+        CivicIssueStatus.PENDING.value,
+        CivicIssueStatus.IN_PROGRESS.value,
+    ):
+        _add_issue(db, status=status)
+    now = datetime.now(timezone.utc).replace(tzinfo=None)
+    db.add_all([
+        CivicIssue(
+            title="[SYNTHETIC DEMO DATASET V2 001] Example roadside drain",
+            description="Synthetic fixture; not a citizen submission.",
+            category="Drainage Problem",
+            status=CivicIssueStatus.RESOLVED.value,
+            severity=ReportSeverity.MEDIUM.value,
+            latitude=18.58,
+            longitude=73.98,
+            locality="Wagholi",
+            report_count=1,
+            created_at=now,
+            updated_at=now,
+        ),
+        CivicIssue(
+            title="Example synthetic fixture with unmarked title",
+            description="The locality is an explicit synthetic test label.",
+            category="Drainage Problem",
+            status=CivicIssueStatus.RESOLVED.value,
+            severity=ReportSeverity.MEDIUM.value,
+            latitude=18.58,
+            longitude=73.98,
+            locality="Synthetic Test Location",
+            report_count=1,
+            created_at=now,
+            updated_at=now,
+        ),
+    ])
+    db.flush()
+
+    stats_response = client.get("/api/v1/transparency/stats")
+    assert stats_response.status_code == 200
+    stats = stats_response.json()
+    assert stats["total_unique_civic_issues"] == 4
+    assert "Synthetic Test Location" not in stats["locality_distribution"]
+    assert stats["locality_distribution"]["Wagholi"] == 4
+    assert "exclude records marked as synthetic" in stats["data_notice"]
+
+    score_response = client.get("/api/v1/transparency/health-score")
+    assert score_response.status_code == 200
+    score = score_response.json()
+    assert score["rating"] == "INSUFFICIENT_DATA"
+    assert score["overall_score"] is None
+    assert score["total_issues_analyzed"] == 4
+
+    map_response = client.get("/api/v1/transparency/map")
+    assert map_response.status_code == 200
+    assert all(point["locality"] != "Synthetic Test Location" for point in map_response.json())
+
+
 def test_civic_issue_response_preserves_synthetic_marker_as_metadata(db):
     _add_issue(db, status=CivicIssueStatus.PENDING.value)
     issue = db.query(CivicIssue).one()
@@ -82,3 +141,13 @@ def test_civic_issue_response_preserves_synthetic_marker_as_metadata(db):
     response = CivicIssueResponse.model_validate(issue)
     assert response.is_synthetic is True
     assert response.title.startswith("[SYNTHETIC DEMO")
+
+
+def test_civic_issue_response_recognizes_explicit_synthetic_locality(db):
+    _add_issue(db, status=CivicIssueStatus.PENDING.value, locality="Synthetic Test Location")
+    issue = db.query(CivicIssue).one()
+    issue.title = "Example fixture without a synthetic title marker"
+    db.flush()
+
+    response = CivicIssueResponse.model_validate(issue)
+    assert response.is_synthetic is True

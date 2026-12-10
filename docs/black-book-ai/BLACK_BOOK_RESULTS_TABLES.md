@@ -1,6 +1,6 @@
 # Black Book results tables
 
-Use these tables as concise results, and cite the more detailed methodology in `AI_MODEL_EVALUATION_REPORT.md`. Results are from the local environment on 7 December 2026. They are not official municipal statistics or independent model evaluations.
+Use these tables as concise results, and cite the detailed methods in `AI_MODEL_EVALUATION_REPORT.md` and `ai/reports/pothole_training_results.md`. Results are from the local environment, updated 8 December 2026. They are not official municipal statistics or independent model evaluations.
 
 ## 1. TFLite image classifier
 
@@ -16,39 +16,39 @@ Use these tables as concise results, and cite the more detailed methodology in `
 
 | Measure | Result |
 |---|---|
-| Custom civic checkpoint | None found |
-| Local train/validation/test data | None found |
-| Inference / test images | Not run; optional Ultralytics dependency absent |
-| Precision / recall / mAP@50 / mAP@50–95 / per-class | Not available; do not report |
-| Reason | No suitable validated, licensed, split dataset or trained civic checkpoint. Generic COCO weights are not civic-object evaluation. |
+| Current custom checkpoint | Two-class pothole + broad street-litter model at Git-ignored `ai/models/civic_yolov8n_multiclass/best.pt`; original pothole-only checkpoint preserved |
+| Two-class source-test metrics | Exploratory only: combined P=0.5340, R=0.3878, mAP@0.5=0.4144, mAP@0.5:0.95=0.2201 |
+| Additional trained categories | Broad `garbage` only. No waterlogging or damaged-streetlight class. |
+| Evaluation caveat | Pothole test split previously viewed; pLitterStreet uses parent-folder proxy groups rather than verified capture IDs. Not an independent real-world estimate. |
 
 ## 3. NLP classification
 
 | Measure | Result |
 |---|---|
-| Civic XLM-R checkpoint | Missing (`ai/model/civic_nlp_model/`) |
-| Labeled held-out dataset | None found |
-| Real inference / precision / recall / F1 / confusion matrix | Not available |
-| Verified behavior | Missing-model path returns unavailable rather than a fabricated prediction |
+| Civic XLM-R checkpoint | Local `ai/models/civic_nlp_xlm_roberta_v1/`; ignored by Git |
+| Evaluation dataset | 2,450 generated synthetic texts; 1,953 train / 245 validation / 252 held-out test; 36 test texts per class |
+| Held-out synthetic metrics | Accuracy / macro precision / macro recall / macro-F1 / weighted-F1 = 1.0000; test loss 0.002180 |
+| Real-world evaluation | Not available; synthetic template separability makes these results unsuitable as an estimate of genuine complaint quality |
+| Verified behavior | Local inference and authenticated AI-analysis route tests passed; raw confidence remains uncalibrated |
 
 ## 4. Duplicate detection
 
 | Method | Verified behavior | Quality metric |
 |---|---|---|
 | Rule-based Jaccard + category/location gate | Backend fixture tests pass for duplicate and distant issue workflows | Precision/recall/F1, false-positive/false-negative rates unavailable; no independent labeled pair set |
-| Optional E5 semantic matcher | Selection/fallback/threshold policy tests pass using controlled embedding stubs | Real embedding model absent; no real semantic quality metric |
+| Optional E5 semantic matcher | Local multilingual E5 loaded and returned actual normalized embeddings; selection/fallback policy tests pass using controlled stubs | Three illustrative pair scores only; no labeled civic pair evaluation or validated threshold. Disabled by default. |
 | Default semantic threshold | 0.86 | Provisional only; not empirically calibrated |
 
 ## 5. Functional application tests
 
 | Suite | Environment | Result |
 |---|---|---|
-| Backend pytest | Python 3.12.15; isolated in-memory SQLite | **86 passed, 6 warnings, 9.54 s** |
+| Backend pytest | Python 3.12.15; isolated in-memory SQLite | **96 passed, 6 warnings, 10.97 s** (8 Dec) |
 | `git diff --check` | Repository working tree | Passed |
-| Flutter analyze | Could not execute | Flutter SDK cache write denied under `/opt/homebrew/share/flutter/bin/cache` |
-| Flutter tests | Could not execute | Same SDK cache write failure before tests started |
-| YOLO dataset preflight | `python ai/scripts/validate_civic_yolo_dataset.py ai/config/civic_yolo.yaml` | Could not complete: PyYAML missing; dataset directory also absent |
-| PostgreSQL connectivity | Not attempted | No live DB verified; no records changed |
+| Flutter analyze | Flutter SDK | **No issues found** (8 Dec) |
+| Flutter tests | Existing unit/widget suite | **13 passed** (8 Dec) |
+| YOLO subset preflight | `ai/scripts/validate_civic_yolo_dataset.py /tmp/ctp-civic-multiclass/data.yaml --allow-subset --allow-unverified-groups` | **1,106 images; 0 corrupt/exact duplicates/dHash <=4 near duplicates**; source groups not fully verified |
+| PostgreSQL read-only connection | SQLAlchemy transaction set read-only; queried current database/user/port | **`civic_db_test`, `civic_user`, 5432**; schema matches ORM models and current Alembic head; no migration or data write |
 
 ## Civic Health Score (code behavior, not a measured AI metric)
 
@@ -80,7 +80,26 @@ Raw results, training config, CSV, log, service smoke JSON, and reproduction com
 
 | Suite | Result | Boundary |
 |---|---|---|
-| Backend | 89 passed, 6 warnings, 9.69 s | In-memory SQLite fixtures; no PostgreSQL connection |
+| Backend | 96 passed, 6 warnings, 10.97 s on 8 December | In-memory SQLite fixtures; separate read-only PostgreSQL connection check is recorded above |
 | Flutter analyze | No issues found | Flutter SDK cache access permitted for this command |
 | Flutter tests | 13 passed | Existing Flutter test suite |
 | Dataset validator | 665 images and annotations passed structural checks | Source groups unverified; test split previously viewed during smoke run |
+
+## 8. Limited two-class YOLOv8n experiment (8 December 2026)
+
+The expanded experiment trained exactly 10 epochs using the existing pothole
+split plus a selectively downloaded pLitterStreet subset. `garbage` represents
+eight annotated litter-object labels; it is not every kind of civic waste.
+The 157-image/369-box test result is exploratory because of test reuse and
+unverified source-group metadata. Do not call mAP accuracy.
+
+| Class | Precision | Recall | mAP@0.5 | mAP@0.5:0.95 |
+|---|---:|---:|---:|---:|
+| pothole | 0.6119 | 0.5694 | 0.5932 | 0.3346 |
+| garbage/litter | 0.4562 | 0.2063 | 0.2357 | 0.1056 |
+| Combined | 0.5340 | 0.3878 | 0.4144 | 0.2201 |
+
+Training configuration, epoch losses, background false positives, confusion
+matrix, example images and exact evaluation artifacts are documented in
+`ai/reports/pothole_training_results.md` and its linked `civic_yolov8n_two_class_*`
+files. The checkpoint is local and Git-ignored. No 4-class result is claimed.

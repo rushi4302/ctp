@@ -1,0 +1,15 @@
+{
+  "initial_weights": "/Users/vishwajeetsuwrudheshpadole/Desktop/ctp/ai/models/civic_yolov8n_multiclass/best.pt",
+  "data_yaml": "/private/tmp/ctp-civic-multiclass/data.yaml",
+  "epochs": 10,
+  "imgsz": 640,
+  "batch": 4,
+  "workers": 2,
+  "device": "cpu",
+  "seed": 42,
+  "deterministic": true,
+  "optimizer": "AdamW",
+  "lr0": 0.001,
+  "selection": "Ultralytics best checkpoint selected using validation fitness only",
+  "test_split_used": false
+}
