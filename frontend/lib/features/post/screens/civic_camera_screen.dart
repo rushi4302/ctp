@@ -501,6 +501,7 @@ class _CivicCameraScreenState extends State<CivicCameraScreen>
         title: const Text('Confirm Photo & Location'),
         backgroundColor: Colors.black87,
         foregroundColor: Colors.white,
+        titleTextStyle: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w700),
         elevation: 0,
         leading: IconButton(
           icon: const Icon(Icons.arrow_back),

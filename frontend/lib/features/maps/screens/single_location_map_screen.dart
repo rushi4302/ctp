@@ -28,8 +28,6 @@ class SingleLocationMapScreen extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Location Map'),
-        backgroundColor: AppColors.primary,
-        foregroundColor: Colors.white,
       ),
       body: Stack(
         children: [

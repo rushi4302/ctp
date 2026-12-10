@@ -54,7 +54,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
   Widget build(BuildContext context) {
     final state = ref.watch(authProvider);
     return Scaffold(
-      appBar: AppBar(title: const Text('Your profile'), backgroundColor: AppColors.primary, foregroundColor: Colors.white),
+      appBar: AppBar(title: const Text('Your profile')),
       body: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 560),

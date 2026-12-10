@@ -294,8 +294,6 @@ class _ReportsMapScreenState extends ConsumerState<ReportsMapScreen> {
       backgroundColor: AppColors.background,
       appBar: AppBar(
         title: const Text('Public Civic Map'),
-        backgroundColor: AppColors.primary,
-        foregroundColor: Colors.white,
         actions: [
           IconButton(
             icon: Icon(_useListView ? Icons.map : Icons.format_list_bulleted),

@@ -27,8 +27,6 @@ class _MyReportsScreenState extends ConsumerState<MyReportsScreen> {
       backgroundColor: AppColors.background,
       appBar: AppBar(
         title: const Text('My Reports'),
-        backgroundColor: AppColors.primary,
-        foregroundColor: Colors.white,
       ),
       body: RefreshIndicator(
         onRefresh: () => ref.read(reportListProvider.notifier).fetchMyReports(),
