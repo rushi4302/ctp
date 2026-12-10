@@ -373,8 +373,8 @@ class _PublicTransparencyDashboardScreenState
               const Divider(),
               ...components.entries.map((e) {
                 final val = e.value as Map<String, dynamic>;
-                final componentScore = (val['score'] as num).toDouble();
-                final weight = (val['weight'] as num).toDouble();
+                final componentScore = (val['score'] as num?)?.toDouble() ?? 0;
+                final weight = (val['weight'] as num?)?.toDouble();
                 return Padding(
                   padding: const EdgeInsets.symmetric(vertical: 6),
                   child: Column(
@@ -384,7 +384,9 @@ class _PublicTransparencyDashboardScreenState
                         children: [
                           Expanded(
                             child: Text(
-                              '${humanizeComponentName(e.key)}  ·  weight ${(weight * 100).round()}%',
+                              weight == null
+                                  ? humanizeComponentName(e.key)
+                                  : '${humanizeComponentName(e.key)}  ·  weight ${(weight * 100).round()}%',
                               style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
                             ),
                           ),
@@ -396,7 +398,7 @@ class _PublicTransparencyDashboardScreenState
                           SizedBox(
                             width: 92,
                             child: Text(
-                              '+${(componentScore * weight).toStringAsFixed(1)} pts',
+                              weight == null ? '' : '+${(componentScore * weight).toStringAsFixed(1)} pts',
                               textAlign: TextAlign.right,
                               style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
                             ),

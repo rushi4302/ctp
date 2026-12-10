@@ -10,7 +10,7 @@ class _FakeTransparencyService extends TransparencyService {
   }) => {
     'data_notice': 'Test data',
     'total_unique_civic_issues': issues,
-    'total_valid_reports': issues,
+    'total_valid_reports': issues + 2,
     'pending_issues': issues - 1,
     'assigned_issues': 0,
     'resolved_issues': 1,
