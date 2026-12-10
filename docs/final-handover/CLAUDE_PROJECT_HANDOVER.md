@@ -149,15 +149,15 @@ Keep `docs/black-book-ai/BLACK_BOOK_MASTER.md`, `AI_MODEL_EVALUATION_REPORT.md`,
 
 ## 17. Git handover state
 
-The local handover branch is `claude-handover-20261211`, based on the fetched `ai-completion` head `e3f9812`. The first local source checkpoint commit and final handover commit are reported in the final response and Git history. The new branch was absent from `origin` at inspection. Do not push it until confirming that connected Cloudflare Pages/Render hooks will not deploy it; no deploy was authorized. Exclude `.env`, credentials, model weights, virtual environments, downloaded raw datasets and ignored artifacts from Git. No force-push or history rewrite is permitted.
+The local handover branch is `claude-handover-20261211`, based on fetched `ai-completion` head `e3f9812`. Source checkpoint commit: `8bed43e78e679afc4adb2c59390322691ce7352d`. A separate documentation commit follows this source checkpoint. The branch did not exist on `origin` at the final read-only remote check; `origin/ai-completion` remained at `e3f981268e8c13a82ee831500f17687940464b61`. The branch has not been pushed. Push is held because a new branch may trigger a Cloudflare Pages preview deployment, and deployment was explicitly not authorized; no provider dashboard connection was available to verify preview behavior. Exclude `.env`, credentials, model weights, virtual environments, downloaded raw datasets and ignored artifacts from Git. No force-push or history rewrite was performed.
 
 ## 18. Recovery archives
 
-Fresh complete local recovery snapshot: `~/Desktop/ctp-final-recovery-20261211.tar.gz` (1,880,832,092 bytes), SHA-256 `0906f3eb2513bbbdb3726f7f5ff01c4338a7f6d38712c223705fbac5f0fc0f3d`. Checksum sidecar: `~/Desktop/ctp-final-recovery-20261211.tar.gz.sha256`. File and sidecar permissions are 0600. It includes the working tree, local datasets and model checkpoints; excludes `.git`, environment files, virtual environments, build/cache directories, transient uploads and SQLite files. Earlier recovery archives remain preserved. The source checkpoint in Git also contains the final handover content.
+Recovery snapshot 1: `~/Desktop/ctp-final-recovery-20261211.tar.gz` (1,880,832,092 bytes), SHA-256 `0906f3eb2513bbbdb3726f7f5ff01c4338a7f6d38712c223705fbac5f0fc0f3d`. Final snapshot 2: `~/Desktop/ctp-final-recovery-20261211-final.tar.gz` (1,893,880,139 bytes), SHA-256 `27b3d24cf45c053ebcd946b8f86ce39800244d142613de448710704cfb0b0c8d`; sidecar `~/Desktop/ctp-final-recovery-20261211-final.tar.gz.sha256`. Both archives and sidecars have mode 0600. The final archive contains the working tree, local datasets and model checkpoints; excludes `.git`, actual `.env` files, virtual environments, build/cache directories, transient uploads and SQLite files. It includes all 3,316 archived files, including the tested client compatibility fix; ignored model weights and datasets remain preserved locally. The source and final documentation checkpoints are recoverable from local Git history.
 
 ## 19. Prioritized remaining work
 
-1. Review this local diff and commit a safe handover snapshot; avoid automatic deployment when pushing the separate branch.
+1. Confirm Cloudflare Pages preview behavior, then push the already reviewed handover branch only if it will not deploy without approval.
 2. Owner supplies the exact Cloudflare Pages origin; verify CORS and deployed frontend/backend communication after explicit deployment approval.
 3. Deploy reviewed UI/API changes only after approval, then verify model-status feedback and real count filtering on the live site.
 4. Decide whether TFLite weights may be redistributed, and choose a compatible hosting target; do not claim model availability before actual inference.
