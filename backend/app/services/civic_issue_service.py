@@ -686,7 +686,11 @@ class CivicIssueService:
                 ReportStatus.VERIFIED.value,
                 authority.id,
                 now,
-                "Report status synchronized with administrative assignment.",
+                (
+                    f"Assigned to {issue.assigned_department_id} by the municipality."
+                    if issue.assigned_department_id
+                    else "Report status synchronized with administrative assignment."
+                ),
             )
 
         issue.updated_at = now
@@ -834,7 +838,7 @@ class CivicIssueService:
             ReportStatus.RESOLVED.value,
             user.id,
             now,
-            "Report status synchronized with civic issue resolution.",
+            f"Resolved by the municipality. Resolution notes: {issue.resolution_notes}",
         )
 
         log = CivicIssueStatusLog(

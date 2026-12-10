@@ -28,6 +28,7 @@ class _MunicipalityDashboardScreenState extends ConsumerState<MunicipalityDashbo
   String? _categoryFilter;
   String? _localityFilter;
   String _search = '';
+  final _searchController = TextEditingController();
   String _sort = 'newest';
 
   static const departments = [
@@ -76,6 +77,12 @@ class _MunicipalityDashboardScreenState extends ConsumerState<MunicipalityDashbo
   }
 
   int _countStatus(String status) => _allIssues.where((i) => i.status == status).length;
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
 
   @override
   void initState() {
@@ -205,8 +212,10 @@ class _MunicipalityDashboardScreenState extends ConsumerState<MunicipalityDashbo
           }
 
           return AlertDialog(
-            title: Text('Change Status: #${issue.id}'),
-            content: SingleChildScrollView(
+            title: Text('Change status: #${issue.id}'),
+            content: SizedBox(
+              width: 520,
+              child: SingleChildScrollView(
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -270,6 +279,7 @@ class _MunicipalityDashboardScreenState extends ConsumerState<MunicipalityDashbo
                   ]
                 ],
               ),
+            ),
             ),
             actions: [
               TextButton(
@@ -463,6 +473,7 @@ class _MunicipalityDashboardScreenState extends ConsumerState<MunicipalityDashbo
                   isDense: true,
                   border: OutlineInputBorder(),
                 ),
+                controller: _searchController,
                 onChanged: (v) => setState(() => _search = v),
               ),
             ),

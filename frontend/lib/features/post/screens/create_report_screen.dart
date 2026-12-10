@@ -41,6 +41,9 @@ class _CreateReportScreenState extends ConsumerState<CreateReportScreen> {
   String? _selectedCategory;
   String _severity = 'MEDIUM';
   String? _selectedLocality;
+  /// Where the coordinates came from: 'camera', 'device' or 'manual'.
+  String _locationSource = 'camera';
+  bool _photoFromCamera = true;
 
   static const _knownLocalities = [
     'Wagholi', 'Kharadi', 'Viman Nagar', 'Lohegaon', 'Dhanori', 'Kothrud',
@@ -79,6 +82,8 @@ class _CreateReportScreenState extends ConsumerState<CreateReportScreen> {
           _capturedImageBytes = result.bytes;
           _captureTimestamp = result.captureTimestamp;
           _civicLocation = result.location;
+          _locationSource = 'camera';
+          _photoFromCamera = true;
           _locationError = null;
           _aiAnalysis = null;
           _aiAnalysisFailure = null;
@@ -256,6 +261,7 @@ class _CreateReportScreenState extends ConsumerState<CreateReportScreen> {
       if (!mounted) return;
       setState(() {
         _civicLocation = resolved;
+        _locationSource = 'manual';
         _locationError = null;
         _isResolvingLocation = false;
       });
@@ -277,6 +283,7 @@ class _CreateReportScreenState extends ConsumerState<CreateReportScreen> {
               address:
                   '${values.$1.toStringAsFixed(6)}, ${values.$2.toStringAsFixed(6)}',
             );
+        _locationSource = 'manual';
         _locationError =
             'Address lookup unavailable; the selected coordinates were kept.';
         _isResolvingLocation = false;
@@ -313,6 +320,8 @@ class _CreateReportScreenState extends ConsumerState<CreateReportScreen> {
         _capturedImageBytes = bytes;
         _captureTimestamp = capturedAt;
         _civicLocation = location;
+        _locationSource = 'device';
+        _photoFromCamera = false;
         _locationError = locationError;
         _isSelectingPhoto = false;
         _aiAnalysis = null;
@@ -404,7 +413,7 @@ class _CreateReportScreenState extends ConsumerState<CreateReportScreen> {
         longitude: _civicLocation!.longitude,
         category: _selectedCategory,
         severity: _severity,
-        locationAccuracy: _civicLocation!.accuracy,
+        locationAccuracy: _locationSource == 'manual' ? null : _civicLocation!.accuracy,
         captureTimestamp: _captureTimestamp,
         address: _civicLocation!.displayAddress,
         locality: _selectedLocality ?? _civicLocation!.locality ?? _civicLocation!.subLocality,
@@ -822,10 +831,14 @@ class _CreateReportScreenState extends ConsumerState<CreateReportScreen> {
         children: [
           Row(
             children: [
-              const Icon(Icons.verified, color: Colors.teal, size: 20),
+              Icon(_locationSource == 'camera' ? Icons.verified : Icons.place_outlined, color: Colors.teal, size: 20),
               const SizedBox(width: 8),
-              const Text(
-                'Geotag & Timestamp Verified',
+              Text(
+                switch (_locationSource) {
+                  'camera' => 'Geotag & timestamp recorded by in-app camera',
+                  'device' => 'Location from this device at upload time',
+                  _ => 'Location set manually on the map',
+                },
                 style: TextStyle(
                   fontWeight: FontWeight.bold,
                   fontSize: 14,
@@ -833,6 +846,7 @@ class _CreateReportScreenState extends ConsumerState<CreateReportScreen> {
                 ),
               ),
               const Spacer(),
+              if (_locationSource != 'manual')
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                 decoration: BoxDecoration(
@@ -857,7 +871,7 @@ class _CreateReportScreenState extends ConsumerState<CreateReportScreen> {
           _buildInfoRow(
             icon: Icons.access_time_filled,
             iconColor: Colors.deepPurple,
-            label: '🕒 Captured',
+            label: _photoFromCamera ? '🕒 Captured' : '🕒 Photo file date',
             value: formattedTime,
           ),
           const SizedBox(height: 8),
