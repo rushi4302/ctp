@@ -108,6 +108,7 @@ class _ReportsMapScreenState extends ConsumerState<ReportsMapScreen> {
     'Water Leakage' => Icons.water_drop_outlined,
     'Streetlight Issue' => Icons.lightbulb_outline,
     'Drainage Problem' => Icons.water_outlined,
+    'Flooding / Waterlogging' => Icons.flood_outlined,
     'Traffic Issue' => Icons.traffic,
     _ => Icons.location_on,
   };
@@ -235,10 +236,12 @@ class _ReportsMapScreenState extends ConsumerState<ReportsMapScreen> {
               ...const [
                 'Pothole/Road Damage',
                 'Garbage',
+                'Flooding / Waterlogging',
                 'Water Leakage',
                 'Streetlight Issue',
                 'Drainage Problem',
                 'Traffic Issue',
+                'Other',
               ].map(
                 (value) =>
                     DropdownMenuItem<String?>(value: value, child: Text(value)),

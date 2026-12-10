@@ -1355,7 +1355,7 @@ class CivicIssueService:
                 "response_score": {
                     "score": response_score,
                     "weight": 0.20,
-                    "description": f"{handled_count}/{total_issues} issues assigned or in progress.",
+                    "description": f"{handled_count}/{total_issues} issues acted on (assigned, in progress, resolved or closed).",
                 },
                 "severity_health": {
                     "score": severity_health,

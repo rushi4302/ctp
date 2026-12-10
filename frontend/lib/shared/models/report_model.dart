@@ -1,3 +1,4 @@
+import '../utils/api_datetime.dart';
 import 'user_model.dart';
 import '../../core/constants/api_constants.dart';
 
@@ -49,7 +50,7 @@ class MediaModel {
       captureTimestamp: json['capture_timestamp'] != null
           ? DateTime.tryParse(json['capture_timestamp'] as String)
           : null,
-      createdAt: DateTime.tryParse(json['created_at'] as String? ?? '') ?? DateTime.now(),
+      createdAt: parseApiDateTime(json['created_at']) ?? DateTime.now(),
     );
   }
 }
@@ -83,7 +84,7 @@ class StatusLogModel {
       previousStatus: json['previous_status'] as String? ?? '',
       newStatus: json['new_status'] as String? ?? '',
       comment: json['comment'] as String?,
-      createdAt: DateTime.tryParse(json['created_at'] as String? ?? '') ?? DateTime.now(),
+      createdAt: parseApiDateTime(json['created_at']) ?? DateTime.now(),
       changedBy: json['changed_by'] != null
           ? UserModel.fromJson(json['changed_by'] as Map<String, dynamic>)
           : null,
@@ -114,7 +115,7 @@ class CommentModel {
       reportId: json['report_id'] as int? ?? 0,
       userId: json['user_id'] as int? ?? 0,
       content: json['content'] as String? ?? '',
-      createdAt: DateTime.tryParse(json['created_at'] as String? ?? '') ?? DateTime.now(),
+      createdAt: parseApiDateTime(json['created_at']) ?? DateTime.now(),
       user: json['user'] != null
           ? UserModel.fromJson(json['user'] as Map<String, dynamic>)
           : null,
@@ -161,6 +162,8 @@ class ReportModel {
   final UserModel? reporter;
   final List<CommentModel> comments;
   final List<StatusLogModel> statusLogs;
+  /// Only present on the create response: duplicate-linking decision.
+  final Map<String, dynamic>? duplicateDetection;
 
   ReportModel({
     required this.id,
@@ -200,6 +203,7 @@ class ReportModel {
     this.reporter,
     this.comments = const [],
     this.statusLogs = const [],
+    this.duplicateDetection,
   });
 
 
@@ -230,8 +234,8 @@ class ReportModel {
       aiCategory: json['ai_category'] as String?,
       aiConfidence: (json['ai_confidence'] as num?)?.toDouble(),
       locationValidationStatus: json['location_validation_status'] as String? ?? 'VALID',
-      createdAt: DateTime.tryParse(json['created_at'] as String? ?? '') ?? DateTime.now(),
-      updatedAt: DateTime.tryParse(json['updated_at'] as String? ?? '') ?? DateTime.now(),
+      createdAt: parseApiDateTime(json['created_at']) ?? DateTime.now(),
+      updatedAt: parseApiDateTime(json['updated_at']) ?? DateTime.now(),
       upvotesCount: json['upvotes_count'] as int? ?? 0,
       hasUpvoted: json['has_upvoted'] as bool? ?? false,
       civicIssueId: json['civic_issue_id'] as int?,
@@ -240,7 +244,7 @@ class ReportModel {
       moderationStatus: json['moderation_status'] as String? ?? 'ACTIVE',
       rejectionReason: json['rejection_reason'] as String?,
       rejectedAt: json['rejected_at'] != null
-          ? DateTime.tryParse(json['rejected_at'] as String)
+          ? parseApiDateTime(json['rejected_at'])
           : null,
       media: (json['media'] as List<dynamic>?)
               ?.map((m) => MediaModel.fromJson(m as Map<String, dynamic>))
@@ -257,6 +261,9 @@ class ReportModel {
               ?.map((s) => StatusLogModel.fromJson(s as Map<String, dynamic>))
               .toList() ??
           [],
+      duplicateDetection: json['duplicate_detection'] is Map
+          ? Map<String, dynamic>.from(json['duplicate_detection'] as Map)
+          : null,
     );
 
   }

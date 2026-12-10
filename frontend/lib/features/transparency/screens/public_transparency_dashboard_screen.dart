@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../widgets/transparency_insights.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/services/transparency_service.dart';
@@ -153,7 +154,10 @@ class _PublicTransparencyDashboardScreenState
                     onRefresh: _loadData,
                     child: SingleChildScrollView(
                       padding: const EdgeInsets.all(16),
-                      child: Column(
+                      child: Center(
+                       child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 1200),
+                        child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
                           if (_selectedLocality == null) ...[
@@ -161,12 +165,13 @@ class _PublicTransparencyDashboardScreenState
                               _buildDataNotice(
                                 _allStats!['data_notice'] as String?,
                               ),
+                            if (_allStats != null)
+                              TransparencyInsights(stats: _allStats!),
+                            const SizedBox(height: 20),
                             if (_healthScore != null)
                               _buildHealthScoreCard(_healthScore!),
                             const SizedBox(height: 20),
                             _buildLocalityScores(),
-                            const SizedBox(height: 24),
-                            if (_allStats != null) _buildStatsGrid(_allStats!),
                           ] else if (_localityData[_selectedLocality]
                               case final locality?) ...[
                             _buildDataNotice(
@@ -174,16 +179,16 @@ class _PublicTransparencyDashboardScreenState
                                       as Map<String, dynamic>)['data_notice']
                                   as String?,
                             ),
+                            TransparencyInsights(
+                              stats: locality['stats'] as Map<String, dynamic>,
+                            ),
+                            const SizedBox(height: 20),
                             _buildHealthScoreCard(
                               locality['score'] as Map<String, dynamic>,
                             ),
                             const SizedBox(height: 20),
                             _buildLocalityScores(
                               selectedLocality: _selectedLocality,
-                            ),
-                            const SizedBox(height: 24),
-                            _buildStatsGrid(
-                              locality['stats'] as Map<String, dynamic>,
                             ),
                           ] else
                             const Center(
@@ -196,6 +201,8 @@ class _PublicTransparencyDashboardScreenState
                             _buildOpenMapCard(),
                           ],
                         ],
+                      ),
+                       ),
                       ),
                     ),
                   ),
@@ -366,32 +373,62 @@ class _PublicTransparencyDashboardScreenState
               const Divider(),
               ...components.entries.map((e) {
                 final val = e.value as Map<String, dynamic>;
+                final componentScore = (val['score'] as num).toDouble();
+                final weight = (val['weight'] as num).toDouble();
                 return Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 4),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  padding: const EdgeInsets.symmetric(vertical: 6),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Expanded(
-                        child: Tooltip(
-                          message: val['description'],
-                          child: Text(
-                            humanizeComponentName(e.key),
-                            style: const TextStyle(fontSize: 13),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              '${humanizeComponentName(e.key)}  ·  weight ${(weight * 100).round()}%',
+                              style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+                            ),
                           ),
+                          Text(
+                            '${componentScore.toStringAsFixed(1)} / 100',
+                            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                          ),
+                          const SizedBox(width: 12),
+                          SizedBox(
+                            width: 92,
+                            child: Text(
+                              '+${(componentScore * weight).toStringAsFixed(1)} pts',
+                              textAlign: TextAlign.right,
+                              style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 4),
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(4),
+                        child: LinearProgressIndicator(
+                          value: (componentScore / 100).clamp(0.0, 1.0),
+                          minHeight: 6,
+                          backgroundColor: AppColors.border,
+                          color: componentScore >= 75
+                              ? AppColors.statusResolved
+                              : componentScore >= 50
+                                  ? AppColors.statusInProgress
+                                  : AppColors.severityCritical,
                         ),
                       ),
+                      const SizedBox(height: 2),
                       Text(
-                        (val['score'] as num).toStringAsFixed(1),
-                        style: const TextStyle(
-                          fontWeight: FontWeight.bold,
-                          fontSize: 13,
-                        ),
+                        '${val['description']}',
+                        style: const TextStyle(fontSize: 11, color: AppColors.textSecondary),
                       ),
                     ],
                   ),
                 );
               }),
             ],
+            const SizedBox(height: 8),
+            const CivicHealthIndexExplainer(),
           ],
         ),
       ),
@@ -583,163 +620,6 @@ class _PublicTransparencyDashboardScreenState
                 );
               }),
       ],
-    );
-  }
-
-  Widget _buildStatsGrid(Map<String, dynamic> stats) {
-    final resolvedAndClosed =
-        ((stats['resolved_issues'] as num?)?.toInt() ?? 0) +
-        ((stats['closed_issues'] as num?)?.toInt() ?? 0);
-    final rawLocalities = stats['locality_distribution'];
-    final localityCounts = rawLocalities is Map
-        ? rawLocalities.entries
-              .map(
-                (entry) => MapEntry(
-                  entry.key.toString(),
-                  (entry.value as num).toInt(),
-                ),
-              )
-              .toList()
-        : <MapEntry<String, int>>[];
-    localityCounts.sort((a, b) => b.value.compareTo(a.value));
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const Text(
-          'Key Metrics',
-          style: TextStyle(
-            fontSize: 18,
-            fontWeight: FontWeight.bold,
-            color: AppColors.textPrimary,
-          ),
-        ),
-        const SizedBox(height: 12),
-        GridView.count(
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          crossAxisCount: 2,
-          crossAxisSpacing: 12,
-          mainAxisSpacing: 12,
-          childAspectRatio: 1.5,
-          children: [
-            _buildStatCard(
-              'Unique Issues',
-              stats['total_unique_civic_issues'],
-              Icons.tag,
-              Colors.indigo,
-            ),
-            _buildStatCard(
-              'Pending',
-              stats['pending_issues'],
-              Icons.hourglass_top,
-              Colors.deepOrange,
-            ),
-            _buildStatCard(
-              'Assigned',
-              stats['assigned_issues'],
-              Icons.assignment_ind,
-              Colors.blue,
-            ),
-            _buildStatCard(
-              'Resolved / Closed',
-              resolvedAndClosed,
-              Icons.check_circle,
-              Colors.green,
-            ),
-            _buildStatCard(
-              'In Progress',
-              stats['in_progress_issues'],
-              Icons.engineering,
-              Colors.orange,
-            ),
-            _buildStatCard(
-              'Resolution Rate',
-              '${stats['resolution_rate']}%',
-              Icons.query_stats,
-              Colors.teal,
-            ),
-            _buildStatCard(
-              'Avg Resolution Time',
-              '${(stats['average_resolution_hours'] as num?)?.toStringAsFixed(1) ?? 'N/A'} hrs',
-              Icons.timer,
-              Colors.blue,
-            ),
-          ],
-        ),
-        if (localityCounts.isNotEmpty) ...[
-          const SizedBox(height: 20),
-          const Text(
-            'Issues by locality',
-            style: TextStyle(
-              fontSize: 16,
-              fontWeight: FontWeight.bold,
-              color: AppColors.textPrimary,
-            ),
-          ),
-          const SizedBox(height: 6),
-          ...localityCounts.map(
-            (entry) => ListTile(
-              dense: true,
-              contentPadding: EdgeInsets.zero,
-              leading: const Icon(
-                Icons.place_outlined,
-                color: AppColors.primary,
-              ),
-              title: Text(entry.key),
-              trailing: Text(
-                '${entry.value}',
-                style: const TextStyle(fontWeight: FontWeight.bold),
-              ),
-            ),
-          ),
-        ],
-      ],
-    );
-  }
-
-  Widget _buildStatCard(
-    String title,
-    dynamic value,
-    IconData icon,
-    Color color,
-  ) {
-    return Container(
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: Colors.grey.shade200),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Row(
-            children: [
-              Icon(icon, size: 16, color: color),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  title,
-                  style: const TextStyle(
-                    fontSize: 12,
-                    color: AppColors.textSecondary,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          Text(
-            '$value',
-            style: TextStyle(
-              fontSize: 20,
-              fontWeight: FontWeight.bold,
-              color: color,
-            ),
-          ),
-        ],
-      ),
     );
   }
 

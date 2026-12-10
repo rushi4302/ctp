@@ -1,5 +1,7 @@
 import 'dart:typed_data';
 import 'package:flutter/material.dart';
+import 'package:flutter_map/flutter_map.dart';
+import 'package:latlong2/latlong.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
@@ -37,6 +39,13 @@ class _CreateReportScreenState extends ConsumerState<CreateReportScreen> {
   bool _isAnalyzing = false;
   bool _trainingDataConsent = false;
   String? _selectedCategory;
+  String _severity = 'MEDIUM';
+  String? _selectedLocality;
+
+  static const _knownLocalities = [
+    'Wagholi', 'Kharadi', 'Viman Nagar', 'Lohegaon', 'Dhanori', 'Kothrud',
+    'Hadapsar', 'Yerawada', 'Kalyani Nagar', 'Hinjewadi', 'Baner', 'Aundh',
+  ];
   Map<String, dynamic>? _aiAnalysis;
   AIAnalysisFailure? _aiAnalysisFailure;
 
@@ -156,6 +165,86 @@ class _CreateReportScreenState extends ConsumerState<CreateReportScreen> {
     latitude.dispose();
     longitude.dispose();
     if (values == null || !mounted) return;
+    await _applyCoordinates(values.$1, values.$2);
+  }
+
+  /// Map picker: click/tap to drop the pin on the issue location.
+  Future<void> _pickOnMap() async {
+    final current = _civicLocation;
+    LatLng selected = current != null
+        ? LatLng(current.latitude, current.longitude)
+        : const LatLng(18.5808, 73.9787); // Wagholi, Pune (default view)
+    final picked = await showDialog<LatLng>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (dialogContext, setDialogState) => Dialog(
+          insetPadding: const EdgeInsets.all(24),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 900, maxHeight: 640),
+            child: Column(
+              children: [
+                const ListTile(
+                  leading: Icon(Icons.place_outlined, color: AppColors.primary),
+                  title: Text('Pick the issue location'),
+                  subtitle: Text('Click on the map to move the pin. Map data © OpenStreetMap contributors.'),
+                ),
+                Expanded(
+                  child: FlutterMap(
+                    options: MapOptions(
+                      initialCenter: selected,
+                      initialZoom: 16,
+                      onTap: (_, point) => setDialogState(() => selected = point),
+                    ),
+                    children: [
+                      TileLayer(
+                        urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+                        userAgentPackageName: 'com.example.frontend',
+                      ),
+                      MarkerLayer(markers: [
+                        Marker(
+                          point: selected,
+                          width: 44,
+                          height: 44,
+                          alignment: Alignment.topCenter,
+                          child: const Icon(Icons.location_on, color: Colors.red, size: 42),
+                        ),
+                      ]),
+                    ],
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.all(12),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          '${selected.latitude.toStringAsFixed(6)}, ${selected.longitude.toStringAsFixed(6)}',
+                          style: const TextStyle(fontFamily: 'monospace'),
+                        ),
+                      ),
+                      TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Cancel')),
+                      const SizedBox(width: 8),
+                      FilledButton.icon(
+                        onPressed: () => Navigator.pop(dialogContext, selected),
+                        icon: const Icon(Icons.check),
+                        label: const Text('Use this location'),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    if (picked == null || !mounted) return;
+    await _applyCoordinates(picked.latitude, picked.longitude);
+  }
+
+  Future<void> _applyCoordinates(double lat, double lon) async {
+    final current = _civicLocation;
+    final values = (lat, lon);
     setState(() => _isResolvingLocation = true);
     try {
       final resolved = await _locationService.reverseGeocode(
@@ -314,10 +403,11 @@ class _CreateReportScreenState extends ConsumerState<CreateReportScreen> {
         latitude: _civicLocation!.latitude,
         longitude: _civicLocation!.longitude,
         category: _selectedCategory,
+        severity: _severity,
         locationAccuracy: _civicLocation!.accuracy,
         captureTimestamp: _captureTimestamp,
         address: _civicLocation!.displayAddress,
-        locality: _civicLocation!.locality ?? _civicLocation!.subLocality,
+        locality: _selectedLocality ?? _civicLocation!.locality ?? _civicLocation!.subLocality,
         city: _civicLocation!.city,
         district: _civicLocation!.district,
         state: _civicLocation!.state,
@@ -332,13 +422,8 @@ class _CreateReportScreenState extends ConsumerState<CreateReportScreen> {
 
       if (mounted) {
         setState(() => _isSubmitting = false);
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Civic report submitted successfully!'),
-            backgroundColor: Colors.green,
-          ),
-        );
-        context.pushReplacement('/reports/${report.id}');
+        await _showSubmissionResult(report);
+        if (mounted) context.pushReplacement('/reports/${report.id}');
       }
     } catch (e) {
       if (mounted) {
@@ -353,12 +438,64 @@ class _CreateReportScreenState extends ConsumerState<CreateReportScreen> {
     }
   }
 
+  Future<void> _showSubmissionResult(dynamic report) async {
+    final detection = (report.duplicateDetection as Map<String, dynamic>?) ?? const {};
+    final linked = detection['linked_to_existing_issue'] == true;
+    final count = detection['report_count'] ?? report.relatedReportCount;
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        icon: Icon(linked ? Icons.groups_2_outlined : Icons.check_circle_outline,
+            color: linked ? Colors.deepPurple : Colors.green, size: 40),
+        title: Text(linked ? 'Linked to an existing civic issue' : 'Complaint submitted'),
+        content: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 520),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('Your complaint ID is #${report.id}.', style: const TextStyle(fontWeight: FontWeight.bold)),
+              const SizedBox(height: 8),
+              Text(linked
+                  ? 'Other citizens have already reported this problem. Your report is kept and linked to civic issue #${report.civicIssueId}, which now has $count citizen reports, so the municipality handles it as one work item.'
+                  : 'A new civic issue #${report.civicIssueId} was created and sent for municipal review.'),
+              if ((detection['explanation'] as String?)?.isNotEmpty == true) ...[
+                const SizedBox(height: 12),
+                Container(
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: AppColors.background,
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(color: AppColors.border),
+                  ),
+                  child: Text('Why: ${detection['explanation']}',
+                      style: const TextStyle(fontSize: 12, color: AppColors.textSecondary)),
+                ),
+              ],
+              const SizedBox(height: 8),
+              const Text('Duplicate matching uses category, distance, wording similarity and photo similarity. '
+                  'Officers can still review the link.',
+                  style: TextStyle(fontSize: 11, color: AppColors.textSecondary)),
+            ],
+          ),
+        ),
+        actions: [
+          FilledButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Track my complaint')),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(title: const Text('Report Civic Issue')),
-      body: SingleChildScrollView(
+      body: Align(
+       alignment: Alignment.topCenter,
+       child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 860),
+        child: SingleChildScrollView(
         padding: const EdgeInsets.all(20.0),
         child: Form(
           key: _formKey,
@@ -372,9 +509,29 @@ class _CreateReportScreenState extends ConsumerState<CreateReportScreen> {
               // 2. Structured Verification Details Card (When photo is captured)
               if (_captureTimestamp != null) ...[
                 if (_civicLocation != null) _buildVerificationCard(),
-                Align(
-                  alignment: Alignment.centerRight,
-                  child: TextButton.icon(
+                if (_civicLocation == null)
+                  Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: Colors.orange.shade50,
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(color: Colors.orange.shade200),
+                    ),
+                    child: Text(
+                      _locationError ?? 'Set the issue location before submitting.',
+                      style: TextStyle(color: Colors.orange.shade900),
+                    ),
+                  ),
+                Wrap(
+                  alignment: WrapAlignment.end,
+                  spacing: 8,
+                  children: [
+                  FilledButton.tonalIcon(
+                    onPressed: _isResolvingLocation ? null : _pickOnMap,
+                    icon: const Icon(Icons.map_outlined),
+                    label: Text(_civicLocation == null ? 'Pick location on map' : 'Adjust pin on map'),
+                  ),
+                  TextButton.icon(
                     onPressed: _isResolvingLocation ? null : _editLocation,
                     icon: _isResolvingLocation
                         ? const SizedBox(
@@ -387,10 +544,27 @@ class _CreateReportScreenState extends ConsumerState<CreateReportScreen> {
                       _isResolvingLocation
                           ? 'Resolving location…'
                           : _civicLocation == null
-                          ? 'Set issue location'
-                          : 'Edit location',
+                          ? 'Enter coordinates'
+                          : 'Edit coordinates',
                     ),
                   ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                DropdownButtonFormField<String?>(
+                  value: _selectedLocality,
+                  decoration: InputDecoration(
+                    labelText: 'Locality',
+                    helperText: _civicLocation?.locality != null
+                        ? 'Detected from the map: ${_civicLocation!.locality}'
+                        : 'Used for locality statistics on the transparency dashboard',
+                    border: const OutlineInputBorder(),
+                  ),
+                  items: [
+                    const DropdownMenuItem<String?>(value: null, child: Text('Use detected locality')),
+                    ..._knownLocalities.map((name) => DropdownMenuItem<String?>(value: name, child: Text(name))),
+                  ],
+                  onChanged: (value) => setState(() => _selectedLocality = value),
                 ),
                 const SizedBox(height: 20),
               ],
@@ -418,6 +592,10 @@ class _CreateReportScreenState extends ConsumerState<CreateReportScreen> {
                     child: Text('Garbage'),
                   ),
                   DropdownMenuItem<String?>(
+                    value: 'Flooding / Waterlogging',
+                    child: Text('Flooding / waterlogging'),
+                  ),
+                  DropdownMenuItem<String?>(
                     value: 'Water Leakage',
                     child: Text('Water leakage'),
                   ),
@@ -439,6 +617,22 @@ class _CreateReportScreenState extends ConsumerState<CreateReportScreen> {
                   ),
                 ],
                 onChanged: (value) => setState(() => _selectedCategory = value),
+              ),
+              const SizedBox(height: 12),
+              DropdownButtonFormField<String>(
+                value: _severity,
+                decoration: const InputDecoration(
+                  labelText: 'How serious is it?',
+                  helperText: 'Officers can adjust severity after review',
+                  border: OutlineInputBorder(),
+                ),
+                items: const [
+                  DropdownMenuItem(value: 'LOW', child: Text('Low – inconvenience')),
+                  DropdownMenuItem(value: 'MEDIUM', child: Text('Medium – needs attention')),
+                  DropdownMenuItem(value: 'HIGH', child: Text('High – safety risk')),
+                  DropdownMenuItem(value: 'CRITICAL', child: Text('Critical – immediate danger')),
+                ],
+                onChanged: (value) => setState(() => _severity = value ?? 'MEDIUM'),
               ),
               const SizedBox(height: 12),
               OutlinedButton.icon(
@@ -484,6 +678,8 @@ class _CreateReportScreenState extends ConsumerState<CreateReportScreen> {
             ],
           ),
         ),
+      ),
+       ),
       ),
     );
   }

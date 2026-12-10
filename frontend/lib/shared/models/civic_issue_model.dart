@@ -1,3 +1,4 @@
+import '../utils/api_datetime.dart';
 import 'user_model.dart';
 import 'report_model.dart';
 import '../../core/constants/api_constants.dart';
@@ -31,7 +32,7 @@ class CivicIssueStatusLogModel {
       previousStatus: json['previous_status'] as String? ?? '',
       newStatus: json['new_status'] as String? ?? '',
       comment: json['comment'] as String?,
-      createdAt: DateTime.tryParse(json['created_at'] as String? ?? '') ?? DateTime.now(),
+      createdAt: parseApiDateTime(json['created_at']) ?? DateTime.now(),
       changedBy: json['changed_by'] != null
           ? UserModel.fromJson(json['changed_by'] as Map<String, dynamic>)
           : null,
@@ -151,13 +152,13 @@ class CivicIssueModel {
       resolutionLatitude: (json['resolution_latitude'] as num?)?.toDouble(),
       resolutionLongitude: (json['resolution_longitude'] as num?)?.toDouble(),
       resolutionTimestamp: json['resolution_timestamp'] != null 
-          ? DateTime.tryParse(json['resolution_timestamp'] as String) 
+          ? parseApiDateTime(json['resolution_timestamp']) 
           : null,
       resolutionLocationStatus: json['resolution_location_status'] as String?,
-      createdAt: DateTime.tryParse(json['created_at'] as String? ?? '') ?? DateTime.now(),
-      updatedAt: DateTime.tryParse(json['updated_at'] as String? ?? '') ?? DateTime.now(),
-      resolvedAt: json['resolved_at'] != null ? DateTime.tryParse(json['resolved_at'] as String) : null,
-      closedAt: json['closed_at'] != null ? DateTime.tryParse(json['closed_at'] as String) : null,
+      createdAt: parseApiDateTime(json['created_at']) ?? DateTime.now(),
+      updatedAt: parseApiDateTime(json['updated_at']) ?? DateTime.now(),
+      resolvedAt: json['resolved_at'] != null ? parseApiDateTime(json['resolved_at']) : null,
+      closedAt: json['closed_at'] != null ? parseApiDateTime(json['closed_at']) : null,
       reports: (json['reports'] as List<dynamic>?)
               ?.map((r) => ReportModel.fromJson(r as Map<String, dynamic>))
               .toList() ??

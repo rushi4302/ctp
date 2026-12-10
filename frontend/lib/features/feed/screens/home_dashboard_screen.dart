@@ -3,6 +3,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../auth/providers/auth_provider.dart';
 import '../providers/report_provider.dart';
@@ -23,6 +24,7 @@ class _HomeDashboardScreenState extends ConsumerState<HomeDashboardScreen> {
     'All',
     'Pothole/Road Damage',
     'Garbage',
+    'Flooding / Waterlogging',
     'Drainage Problem',
     'Water Leakage',
     'Streetlight Issue',
@@ -90,27 +92,28 @@ class _HomeDashboardScreenState extends ConsumerState<HomeDashboardScreen> {
             tooltip: 'Profile',
             onPressed: () => context.push('/profile'),
           ),
-          IconButton(
-            icon: const Icon(Icons.analytics_outlined),
-            tooltip: 'Public Transparency',
-            onPressed: () => context.push('/transparency'),
-          ),
-          IconButton(
-            icon: const Icon(Icons.map_outlined),
-            tooltip: 'Map View',
-            onPressed: () => context.push('/map'),
-          ),
-          IconButton(
-            icon: const Icon(Icons.bookmark_outline),
-            tooltip: 'My Reports',
+          TextButton.icon(
+            icon: const Icon(Icons.assignment_outlined),
+            label: const Text('My reports'),
             onPressed: () => context.push('/my-reports'),
           ),
+          TextButton.icon(
+            icon: const Icon(Icons.map_outlined),
+            label: const Text('Issue map'),
+            onPressed: () => context.push('/map'),
+          ),
+          TextButton.icon(
+            icon: const Icon(Icons.query_stats_outlined),
+            label: const Text('Transparency'),
+            onPressed: () => context.push('/transparency'),
+          ),
           if (user != null && user.isMunicipality)
-            IconButton(
+            TextButton.icon(
               icon: const Icon(Icons.admin_panel_settings_outlined),
-              tooltip: 'Municipal Dashboard',
+              label: const Text('Municipal dashboard'),
               onPressed: () => context.push('/municipality'),
             ),
+          const SizedBox(width: 8),
           IconButton(
             icon: const Icon(Icons.logout),
             tooltip: 'Sign Out',
@@ -288,8 +291,14 @@ class _HomeDashboardScreenState extends ConsumerState<HomeDashboardScreen> {
                             ],
                           ),
                         )
-                      : ListView.builder(
-                          padding: const EdgeInsets.all(16),
+                      : GridView.builder(
+                          padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
+                          gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+                            maxCrossAxisExtent: 440,
+                            mainAxisExtent: 392,
+                            crossAxisSpacing: 16,
+                            mainAxisSpacing: 16,
+                          ),
                           itemCount: reportState.reports.length,
                           itemBuilder: (context, index) {
                             final report = reportState.reports[index];
@@ -346,153 +355,176 @@ class _ReportCard extends ConsumerWidget {
     final statusColor = AppColors.getStatusColor(report.status);
 
     return Card(
-      margin: const EdgeInsets.only(bottom: 16),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      margin: EdgeInsets.zero,
+      clipBehavior: Clip.antiAlias,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(14),
+        side: const BorderSide(color: AppColors.border),
+      ),
       elevation: 0,
       child: InkWell(
-        borderRadius: BorderRadius.circular(16),
         onTap: () => context.push('/reports/${report.id}'),
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // Header: Category and Status Badge
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            SizedBox(
+              height: 170,
+              child: Stack(
+                fit: StackFit.expand,
                 children: [
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                    decoration: BoxDecoration(
-                      color: AppColors.primary.withOpacity(0.1),
-                      borderRadius: BorderRadius.circular(6),
-                    ),
-                    child: Text(
-                      report.category,
-                      style: const TextStyle(
-                        color: AppColors.primary,
-                        fontSize: 12,
-                        fontWeight: FontWeight.bold,
+                  if (report.media.isNotEmpty)
+                    CachedNetworkImage(
+                      imageUrl: report.media.first.fullUrl,
+                      fit: BoxFit.cover,
+                      placeholder: (_, __) => Container(color: Colors.grey.shade200),
+                      errorWidget: (_, __, ___) => Container(
+                        color: Colors.grey.shade100,
+                        child: const Icon(Icons.broken_image_outlined, color: Colors.grey),
                       ),
+                    )
+                  else
+                    Container(
+                      color: AppColors.primary.withOpacity(0.08),
+                      child: const Icon(Icons.photo_outlined, size: 40, color: AppColors.primary),
                     ),
+                  Positioned(
+                    left: 10,
+                    top: 10,
+                    child: _pill(humanizeStatus(report.status), statusColor, filled: true),
                   ),
+                  if (report.relatedReportCount > 1)
+                    Positioned(
+                      right: 10,
+                      top: 10,
+                      child: _pill('${report.relatedReportCount} citizens reported', Colors.deepPurple, filled: true,
+                          icon: Icons.groups_2_outlined),
+                    ),
                   if (report.isSynthetic)
-                    const Text(
-                      'Demo',
-                      style: TextStyle(
-                        color: Colors.deepOrange,
-                        fontSize: 11,
-                        fontWeight: FontWeight.bold,
-                      ),
+                    Positioned(
+                      right: 10,
+                      bottom: 10,
+                      child: _pill('Demo data', Colors.black87, filled: true),
                     ),
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                    decoration: BoxDecoration(
-                      color: statusColor.withOpacity(0.15),
-                      borderRadius: BorderRadius.circular(6),
-                    ),
-                    child: Text(
-                      humanizeStatus(report.status),
-                      style: TextStyle(
-                        color: statusColor,
-                        fontSize: 11,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                  ),
                 ],
               ),
-              const SizedBox(height: 10),
-
-              // Title
-              Text(
-                presentComplaintTitle(report.title, isSynthetic: report.isSynthetic),
-                style: const TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.bold,
-                  color: AppColors.textPrimary,
-                ),
-              ),
-              const SizedBox(height: 6),
-
-              // Description preview
-              Text(
-                presentComplaintDescription(report.description, isSynthetic: report.isSynthetic),
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(color: AppColors.textSecondary, fontSize: 13),
-              ),
-              const SizedBox(height: 10),
-
-              // Image Thumbnail if available
-              if (report.media.isNotEmpty) ...[
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(8),
-                  child: CachedNetworkImage(
-                    imageUrl: report.media.first.fullUrl,
-                    height: 140,
-                    width: double.infinity,
-                    fit: BoxFit.cover,
-                    placeholder: (_, __) => Container(
-                      height: 140,
-                      color: Colors.grey.shade200,
-                      child: const Center(child: CircularProgressIndicator(strokeWidth: 2)),
+            ),
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(14, 12, 14, 8),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Flexible(child: _pill(report.category, AppColors.primary)),
+                        const SizedBox(width: 6),
+                        _pill(humanizeStatus(report.severity), AppColors.getSeverityColor(report.severity)),
+                        const Spacer(),
+                        Text(
+                          DateFormat('d MMM yyyy').format(report.createdAt.toLocal()),
+                          style: const TextStyle(fontSize: 11, color: AppColors.textSecondary),
+                        ),
+                      ],
                     ),
-                    errorWidget: (_, __, ___) => Container(
-                      height: 80,
-                      color: Colors.grey.shade100,
-                      child: const Icon(Icons.broken_image, color: Colors.grey),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 10),
-              ],
-
-              // Footer: Location & Upvote button
-              Row(
-                children: [
-                  const Icon(Icons.location_on_outlined, size: 14, color: AppColors.textSecondary),
-                  const SizedBox(width: 4),
-                  Expanded(
-                    child: Text(
-                      report.address ?? '${report.latitude.toStringAsFixed(4)}, ${report.longitude.toStringAsFixed(4)}',
-                      maxLines: 1,
+                    const SizedBox(height: 8),
+                    Text(
+                      presentComplaintTitle(report.title, isSynthetic: report.isSynthetic),
+                      maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                      style: const TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.bold,
+                        color: AppColors.textPrimary,
+                      ),
                     ),
-                  ),
-                  InkWell(
-                    borderRadius: BorderRadius.circular(20),
-                    onTap: () {
-                      ref.read(reportListProvider.notifier).toggleUpvote(report.id);
-                    },
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                      child: Row(
-                        children: [
-                          Icon(
-                            report.hasUpvoted ? Icons.thumb_up : Icons.thumb_up_outlined,
-                            size: 16,
-                            color: report.hasUpvoted ? AppColors.primary : AppColors.textSecondary,
+                    const SizedBox(height: 4),
+                    Text(
+                      presentComplaintDescription(report.description, isSynthetic: report.isSynthetic),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(color: AppColors.textSecondary, fontSize: 13),
+                    ),
+                    const Spacer(),
+                    Row(
+                      children: [
+                        const Icon(Icons.location_on_outlined, size: 14, color: AppColors.textSecondary),
+                        const SizedBox(width: 4),
+                        Expanded(
+                          child: Text(
+                            report.locality ??
+                                report.address ??
+                                '${report.latitude.toStringAsFixed(4)}, ${report.longitude.toStringAsFixed(4)}',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
                           ),
-                          const SizedBox(width: 4),
-                          Text(
-                            report.upvotesCount.toString(),
-                            style: TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.bold,
-                              color: report.hasUpvoted ? AppColors.primary : AppColors.textSecondary,
+                        ),
+                        Text('#${report.id}', style: const TextStyle(fontSize: 11, color: AppColors.textSecondary)),
+                        const SizedBox(width: 8),
+                        InkWell(
+                          borderRadius: BorderRadius.circular(20),
+                          onTap: () => ref.read(reportListProvider.notifier).toggleUpvote(report.id),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+                            child: Row(
+                              children: [
+                                Icon(
+                                  report.hasUpvoted ? Icons.thumb_up : Icons.thumb_up_outlined,
+                                  size: 16,
+                                  color: report.hasUpvoted ? AppColors.primary : AppColors.textSecondary,
+                                ),
+                                const SizedBox(width: 4),
+                                Text(
+                                  report.upvotesCount.toString(),
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.bold,
+                                    color: report.hasUpvoted ? AppColors.primary : AppColors.textSecondary,
+                                  ),
+                                ),
+                              ],
                             ),
                           ),
-                        ],
-                      ),
+                        ),
+                      ],
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
-            ],
-          ),
+            ),
+          ],
         ),
+      ),
+    );
+  }
+
+  Widget _pill(String text, Color color, {bool filled = false, IconData? icon}) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      decoration: BoxDecoration(
+        color: filled ? color.withOpacity(0.9) : color.withOpacity(0.1),
+        borderRadius: BorderRadius.circular(6),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (icon != null) ...[
+            Icon(icon, size: 13, color: filled ? Colors.white : color),
+            const SizedBox(width: 4),
+          ],
+          Flexible(
+            child: Text(
+              text,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                color: filled ? Colors.white : color,
+                fontSize: 11,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
