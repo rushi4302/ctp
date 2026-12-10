@@ -61,7 +61,7 @@ class Settings(BaseSettings):
     public_stats_include_demo_data: bool = False
     # Accounts under this e-mail domain are fictional demo accounts created by
     # scripts/seed_demo_data.py; their submissions are flagged as demo data.
-    demo_account_email_domain: str = "demo.civic.local"
+    demo_account_email_domain: str = "demo.example.com"
 
     # AI
     ai_model_path: str = ""

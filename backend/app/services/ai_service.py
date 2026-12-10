@@ -1,6 +1,7 @@
 import io
 import logging
 import os
+import threading
 import time
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
@@ -47,6 +48,9 @@ YOLO_FUSION_MAPPING = {
 
 
 
+_LOAD_LOCK = threading.RLock()
+
+
 class AIService:
     _nlp_model = None
     _nlp_tokenizer = None
@@ -80,6 +84,13 @@ class AIService:
 
     @classmethod
     def load_nlp_model(cls) -> bool:
+        # Serialise loading so a request that arrives during start-up preload
+        # waits for the model instead of seeing a transient "unavailable".
+        with _LOAD_LOCK:
+            return cls._load_nlp_model_unlocked()
+
+    @classmethod
+    def _load_nlp_model_unlocked(cls) -> bool:
         """Lazily load XLM-RoBERTa civic NLP model once and cache in memory."""
         if cls._nlp_loaded:
             return cls._nlp_model is not None
@@ -115,6 +126,13 @@ class AIService:
 
     @classmethod
     def load_tflite_model(cls) -> bool:
+        # Serialise loading so a request that arrives during start-up preload
+        # waits for the model instead of seeing a transient "unavailable".
+        with _LOAD_LOCK:
+            return cls._load_tflite_model_unlocked()
+
+    @classmethod
+    def _load_tflite_model_unlocked(cls) -> bool:
         """Lazily load civic_model.tflite image model once and cache in memory."""
         if cls._tflite_loaded:
             return cls._tflite_interpreter is not None
@@ -150,6 +168,13 @@ class AIService:
 
     @classmethod
     def load_yolo_model(cls) -> bool:
+        # Serialise loading so a request that arrives during start-up preload
+        # waits for the model instead of seeing a transient "unavailable".
+        with _LOAD_LOCK:
+            return cls._load_yolo_model_unlocked()
+
+    @classmethod
+    def _load_yolo_model_unlocked(cls) -> bool:
         """Lazily load YOLOv8n pretrained model for supplementary object detection."""
         if cls._yolo_loaded:
             return cls._yolo_model is not None
