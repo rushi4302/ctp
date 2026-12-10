@@ -11,6 +11,7 @@ from typing import List, Optional
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
+from app.core.config import settings
 from app.core.constants import CivicIssueStatus
 from app.dependencies.database import get_db
 from app.models.report import CivicIssue
@@ -61,12 +62,15 @@ def get_civic_health_score(
     """
     if ward and locality:
         raise HTTPException(status_code=422, detail="Filter by either ward or locality, not both.")
-    return CivicIssueService.calculate_civic_health_score(db=db, ward=ward, locality=locality)
+    result = CivicIssueService.calculate_civic_health_score(db=db, ward=ward, locality=locality)
+    result["includes_demo_data"] = bool(settings.public_stats_include_demo_data)
+    return result
 
 
 @router.get("/map", response_model=List[PublicIssueMapPoint], summary="Public issue map data")
 def get_public_issue_map(
     ward: Optional[str] = None,
+    locality: Optional[str] = None,
     category: Optional[str] = None,
     status_filter: Optional[str] = None,
     db: Session = Depends(get_db),
@@ -77,7 +81,7 @@ def get_public_issue_map(
     """
     query = db.query(CivicIssue).filter(
         CivicIssue.report_count > 0,
-        ~CivicIssue.is_synthetic,
+        CivicIssueService.public_issue_filter(),
         CivicIssue.status.in_([
             CivicIssueStatus.PENDING.value,
             CivicIssueStatus.ASSIGNED.value,
@@ -89,6 +93,8 @@ def get_public_issue_map(
 
     if ward and ward.strip():
         query = query.filter(CivicIssue.ward == ward.strip())
+    if locality and locality.strip():
+        query = query.filter(CivicIssue.locality == locality.strip())
     if category and category.strip():
         query = query.filter(CivicIssue.category == category.strip())
     if status_filter and status_filter.strip():
@@ -112,6 +118,9 @@ def get_public_issue_map(
             ward=issue.ward,
             report_count=issue.report_count,
             is_synthetic=issue.is_synthetic,
+            title=issue.title,
+            assigned_department=issue.assigned_department_id,
+            created_at=issue.created_at,
         )
         for issue in issues
     ]

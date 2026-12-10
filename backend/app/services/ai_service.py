@@ -17,7 +17,7 @@ logger = logging.getLogger(__name__)
 TFLITE_LABEL_MAPPING = {
     "pothole": "Pothole/Road Damage",
     "trash": "Garbage",
-    "flood": "Drainage Problem",
+    "flood": "Flooding / Waterlogging",
     "homeless_people": "Other",
 }
 
@@ -35,6 +35,7 @@ NLP_PLATFORM_MAPPING = {
     "garbage": "Garbage",
     "streetlight": "Streetlight Issue",
     "drainage / sewage": "Drainage Problem",
+    "flooding / waterlogging": "Flooding / Waterlogging",
     "other civic issues": "Other",
 }
 YOLO_FUSION_MAPPING = {
@@ -395,12 +396,18 @@ class AIService:
                 )
             class_predictions.sort(key=lambda item: item["score"], reverse=True)
 
+            below_threshold = raw_confidence < settings.tflite_min_confidence
             return {
                 "available": True,
-                "category": standard_category,
+                # A low-scoring top class is reported, but not offered as a
+                # category suggestion (manual review instead).
+                "category": None if below_threshold else standard_category,
+                "low_confidence": below_threshold,
+                "top_category": standard_category,
+                "min_confidence": settings.tflite_min_confidence,
                 "model_label": raw_label,
                 "platform_category": standard_category,
-                "fusion_category": fusion_category,
+                "fusion_category": None if below_threshold else fusion_category,
                 "raw_label": raw_label,
                 "confidence": round(raw_confidence, 4),
                 "class_predictions": class_predictions,
@@ -443,6 +450,7 @@ class AIService:
                     conf = float(box.conf[0])
                     coordinates = [float(value) for value in box.xyxy[0].tolist()]
                     detections.append({
+                        "above_threshold": conf >= settings.yolo_min_confidence,
                         "class_id": cls_id,
                         "label": cls._yolo_model.names.get(cls_id, f"class_{cls_id}"),
                         "fusion_category": YOLO_FUSION_MAPPING.get(
@@ -457,9 +465,18 @@ class AIService:
                 if settings.yolo_model_path.strip()
                 else "yolov8n-pretrained-generic"
             )
+            detections.sort(key=lambda item: item["confidence"], reverse=True)
+            try:
+                image_width, image_height = img.size
+            except Exception:
+                image_width = image_height = None
             return {
                 "available": True,
                 "detections": detections,
+                "confident_detection_count": sum(1 for d in detections if d["above_threshold"]),
+                "min_confidence": settings.yolo_min_confidence,
+                "image_width": image_width,
+                "image_height": image_height,
                 "model": model_name,
             }
         except Exception as e:
@@ -470,6 +487,23 @@ class AIService:
                 "detections": [],
                 "model": "custom-civic-yolov8" if settings.yolo_model_path.strip() else "yolov8n-pretrained-generic",
             }
+
+    @classmethod
+    def preload_models(cls) -> Dict[str, bool]:
+        """Load every configured model once (used at API start-up)."""
+        loaded = {
+            "nlp": cls.load_nlp_model(),
+            "tflite": cls.load_tflite_model(),
+            "yolo": cls.load_yolo_model() if settings.yolo_model_path.strip() else False,
+        }
+        try:
+            from app.services.semantic_duplicate_service import SemanticDuplicateService
+
+            loaded["semantic_duplicates"] = SemanticDuplicateService._load_model() is not None
+        except Exception:  # pragma: no cover - optional dependency
+            loaded["semantic_duplicates"] = False
+        logger.info("AI model preload finished: %s", loaded)
+        return loaded
 
     @classmethod
     def analyze_report(

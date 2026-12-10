@@ -120,6 +120,9 @@ class ReportResponse(BaseModel):
     rejected_at: Optional[datetime] = None
     rejection_reason: Optional[str] = None
     media: List[MediaResponse] = []
+    # Only populated on the create response.
+    duplicate_detection: Optional[dict[str, Any]] = None
+    ai_analysis_summary: Optional[dict[str, Any]] = None
 
     model_config = {"from_attributes": True}
 

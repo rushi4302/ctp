@@ -108,6 +108,7 @@ class HealthScoreComponent(BaseModel):
 
 
 class CivicHealthScoreResponse(BaseModel):
+    includes_demo_data: bool = False
     overall_score: Optional[float] = None
     rating: str
     ward: Optional[str] = None
@@ -134,6 +135,14 @@ class TransparencyStatsResponse(BaseModel):
     locality_distribution: Dict[str, int]
     ward_distribution: Dict[str, int]
     multi_report_issues_count: int
+    average_response_hours: Optional[float] = None
+    response_time_sample_size: int = 0
+    pending_ageing: Dict[str, int] = Field(default_factory=dict)
+    department_performance: List[Dict[str, Any]] = Field(default_factory=list)
+    recurring_issues_count: int = 0
+    duplicate_reports_linked: int = 0
+    hotspots: List[Dict[str, Any]] = Field(default_factory=list)
+    includes_demo_data: bool = False
     data_notice: str
 
 
@@ -148,3 +157,7 @@ class PublicIssueMapPoint(BaseModel):
     ward: Optional[str] = None
     report_count: int
     is_synthetic: bool = False
+    # Public, non-personal issue context for map pop-ups.
+    title: Optional[str] = None
+    assigned_department: Optional[str] = None
+    created_at: Optional[datetime] = None

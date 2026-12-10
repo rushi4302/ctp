@@ -216,9 +216,11 @@ def test_yolo_detection_response_includes_box_coordinates(monkeypatch):
     assert result["available"] is True
     assert result["model"] == "custom-civic-yolov8"
     assert result["detections"] == [
-        {"class_id": 0, "label": "pothole", "fusion_category": "Pothole/Road Damage", "confidence": 0.91, "bbox_xyxy": [1.0, 2.0, 7.0, 6.0]},
-        {"class_id": 1, "label": "garbage", "fusion_category": "Garbage", "confidence": 0.17, "bbox_xyxy": [0.0, 1.0, 3.0, 4.0]},
+        {"above_threshold": True, "class_id": 0, "label": "pothole", "fusion_category": "Pothole/Road Damage", "confidence": 0.91, "bbox_xyxy": [1.0, 2.0, 7.0, 6.0]},
+        {"above_threshold": False, "class_id": 1, "label": "garbage", "fusion_category": "Garbage", "confidence": 0.17, "bbox_xyxy": [0.0, 1.0, 3.0, 4.0]},
     ]
+    # Low-scoring boxes are reported but excluded from category voting.
+    assert result["confident_detection_count"] == 1
 
 
 def test_yolo_empty_background_response_is_valid(monkeypatch):
@@ -386,8 +388,16 @@ def test_model_status_reports_available_assets(client):
     else:
         assert data["text_classifier"]["available"] is False
         assert "not found" in data["text_classifier"]["error"]
-    assert data["object_detector"]["available"] is False
-    assert "ultralytics" in data["object_detector"]["error"]
+    import importlib.util
+
+    if importlib.util.find_spec("ultralytics") is None:
+        assert data["object_detector"]["available"] is False
+        assert "ultralytics" in data["object_detector"]["error"]
+    else:
+        # With the optional runtime installed, status must match actual loading.
+        assert data["object_detector"]["status"] == (
+            "available" if data["object_detector"]["available"] else "unavailable"
+        )
     semantic = data["semantic_duplicate_detector"]
     assert semantic["model"] == "intfloat/multilingual-e5-small"
     assert semantic["status"] in {"available", "unavailable", "disabled"}

@@ -31,6 +31,8 @@ class MultimodalFusionService:
         yolo_categories = set()
         if yolo_result and yolo_result.get("available"):
             for detection in yolo_result.get("detections", []):
+                if detection.get("above_threshold") is False:
+                    continue
                 category = detection.get("fusion_category")
                 if category:
                     yolo_categories.add(category)

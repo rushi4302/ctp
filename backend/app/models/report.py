@@ -59,6 +59,10 @@ class CivicIssue(Base):
     ward: Mapped[Optional[str]] = mapped_column(String(100), nullable=True, index=True)
 
     report_count: Mapped[int] = mapped_column(Integer, default=1, nullable=False)
+    # Explicit marker for fictional demonstration records (see seed_demo_data.py).
+    is_demo_data: Mapped[bool] = mapped_column(
+        Boolean, default=False, server_default=false(), nullable=False
+    )
     assigned_department_id: Mapped[Optional[str]] = mapped_column(String(100), nullable=True)
     assigned_worker_id: Mapped[Optional[int]] = mapped_column(
         Integer,
@@ -101,13 +105,18 @@ class CivicIssue(Base):
 
     @hybrid_property
     def is_synthetic(self) -> bool:
-        """Recognize explicit synthetic title markers and test-only locality labels."""
+        """Recognize the explicit demo flag, legacy title markers and test-only locality labels."""
         locality = (self.locality or "").strip().casefold()
-        return self.title.startswith("[SYNTHETIC DEMO") or locality.startswith("synthetic ")
+        return (
+            bool(self.is_demo_data)
+            or self.title.startswith("[SYNTHETIC DEMO")
+            or locality.startswith("synthetic ")
+        )
 
     @is_synthetic.expression
     def is_synthetic(cls):
         return or_(
+            cls.is_demo_data.is_(True),
             cls.title.startswith("[SYNTHETIC DEMO"),
             func.lower(func.coalesce(cls.locality, "")).startswith("synthetic "),
         )
@@ -156,6 +165,9 @@ class Report(Base):
     description: Mapped[str] = mapped_column(Text, nullable=False)
     category: Mapped[str] = mapped_column(String(100), nullable=False, index=True)
     training_data_consent: Mapped[bool] = mapped_column(
+        Boolean, default=False, server_default=false(), nullable=False
+    )
+    is_demo_data: Mapped[bool] = mapped_column(
         Boolean, default=False, server_default=false(), nullable=False
     )
 

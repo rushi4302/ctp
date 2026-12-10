@@ -22,6 +22,8 @@ class LocationValidationStatus(str, Enum):
     INVALID = "INVALID"
     MISSING_METADATA = "MISSING_METADATA"
     FLAGGED_FOR_REVIEW = "FLAGGED_FOR_REVIEW"
+    # Resolution evidence captured too far from the reported issue location.
+    MISMATCH = "MISMATCH"
 
 
 class CivicCategory(str, Enum):
@@ -30,6 +32,7 @@ class CivicCategory(str, Enum):
     WATER_LEAKAGE = "Water Leakage"
     STREETLIGHT_ISSUE = "Streetlight Issue"
     DRAINAGE_PROBLEM = "Drainage Problem"
+    FLOODING_WATERLOGGING = "Flooding / Waterlogging"
     TRAFFIC_ISSUE = "Traffic Issue"
     OTHER = "Other"
 

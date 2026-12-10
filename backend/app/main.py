@@ -33,6 +33,18 @@ app.mount("/uploads", StaticFiles(directory=settings.upload_dir), name="uploads"
 app.include_router(router)
 
 
+@app.on_event("startup")
+def preload_ai_models() -> None:
+    """Optionally warm the local models in the background (never blocks start-up)."""
+    if not settings.ai_preload_models:
+        return
+    import threading
+
+    from app.services.ai_service import AIService
+
+    threading.Thread(target=AIService.preload_models, name="ai-preload", daemon=True).start()
+
+
 @app.get("/")
 def root():
     return {

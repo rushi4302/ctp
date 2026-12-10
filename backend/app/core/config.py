@@ -54,12 +54,28 @@ class Settings(BaseSettings):
     cloudinary_api_key: str = ""
     cloudinary_api_secret: str = ""
 
+    # Demonstration mode. When true (local demo environments only), records
+    # explicitly flagged as fictional demonstration data are included in public
+    # transparency statistics, the Civic Health Index and the public map, and
+    # every response says so. Always forced off in production.
+    public_stats_include_demo_data: bool = False
+    # Accounts under this e-mail domain are fictional demo accounts created by
+    # scripts/seed_demo_data.py; their submissions are flagged as demo data.
+    demo_account_email_domain: str = "demo.civic.local"
+
     # AI
     ai_model_path: str = ""
     yolo_model_path: str = ""
     # Must match the custom checkpoint's ordered names; can be `pothole` for
     # the locally trained single-class milestone or the four civic classes.
     yolo_class_names: str = "pothole,garbage,waterlogging,streetlight"
+    # Heuristic advisory cut-offs (not calibrated probabilities). Outputs below
+    # them are still returned for transparency but do not vote for a category.
+    yolo_min_confidence: float = Field(default=0.5, ge=0.0, le=1.0)
+    tflite_min_confidence: float = Field(default=0.6, ge=0.0, le=1.0)
+    # Load available models in a background thread when the API starts so the
+    # first citizen request does not pay the model-loading cost.
+    ai_preload_models: bool = False
     semantic_duplicate_enabled: bool = False
     semantic_duplicate_model_path: str = ""
     # Provisional until calibrated against a separately labelled development set.
@@ -75,6 +91,12 @@ class Settings(BaseSettings):
         if isinstance(value, str) and value.lower() in {"debug", "development", "dev"}:
             return True
         return value
+
+    @field_validator("public_stats_include_demo_data")
+    @classmethod
+    def demo_data_never_public_in_production(cls, value: bool, info) -> bool:
+        app_env = str(info.data.get("app_env", "development")).strip().lower()
+        return False if app_env == "production" else value
 
     @field_validator("database_url")
     @classmethod

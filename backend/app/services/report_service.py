@@ -12,6 +12,7 @@ from app.core.constants import (
     ReportSeverity,
     ReportStatus,
 )
+from app.core.config import settings
 from app.core.roles import UserRole
 from app.models.report import Comment, Report, ReportMedia, ReportStatusLog, Upvote
 from app.models.user import User
@@ -84,7 +85,11 @@ class ReportService:
             desc_text = data.description.strip()
             report_title = (desc_text[:57] + "...") if len(desc_text) > 60 else desc_text
 
+        demo_domain = settings.demo_account_email_domain.strip().lower()
+        is_demo_submission = bool(demo_domain) and (reporter.email or "").lower().endswith("@" + demo_domain)
+
         report = Report(
+            is_demo_data=is_demo_submission,
             title=report_title,
             description=data.description.strip(),
             category=final_category,
@@ -140,7 +145,10 @@ class ReportService:
         db.add(status_log)
 
         # Civic Issue Linkage: duplicate/related detection or new issue creation
-        issue, is_duplicate = CivicIssueService.process_report_civic_issue_linkage(db, report)
+        issue, is_duplicate = CivicIssueService.process_report_civic_issue_linkage(
+            db, report, image_bytes=image_for_ai
+        )
+        duplicate_detection = getattr(report, "duplicate_detection", None)
         logger.info(
             "Report %d linked to Civic Issue %d (duplicate=%s)",
             report.id,
@@ -149,7 +157,15 @@ class ReportService:
         )
 
         db.commit()
-        return cls.get_report_by_id(db, report.id, current_user_id=reporter.id)
+        result = cls.get_report_by_id(db, report.id, current_user_id=reporter.id)
+        if result is not None:
+            result["duplicate_detection"] = duplicate_detection
+            result["ai_analysis_summary"] = {
+                "suggested_category": ai_result.get("suggested_category"),
+                "model_agreement": ai_result.get("model_agreement"),
+                "available_models": ai_result.get("available_models"),
+            }
+        return result
 
     @classmethod
     def get_reports(
@@ -238,7 +254,7 @@ class ReportService:
                 "location_validation_status": r.location_validation_status,
                 "civic_issue_id": r.civic_issue_id,
                 "related_report_count": r.civic_issue.report_count if r.civic_issue else 1,
-                "is_synthetic": r.title.startswith("[SYNTHETIC DEMO"),
+                "is_synthetic": bool(r.is_demo_data) or r.title.startswith("[SYNTHETIC DEMO"),
                 "moderation_status": r.moderation_status,
                 "rejected_at": r.rejected_at,
                 "rejection_reason": r.rejection_reason,
@@ -312,7 +328,7 @@ class ReportService:
             "location_validation_status": report.location_validation_status,
             "civic_issue_id": report.civic_issue_id,
             "related_report_count": report.civic_issue.report_count if report.civic_issue else 1,
-            "is_synthetic": report.title.startswith("[SYNTHETIC DEMO"),
+            "is_synthetic": bool(report.is_demo_data) or report.title.startswith("[SYNTHETIC DEMO"),
             "moderation_status": report.moderation_status,
             "rejected_at": report.rejected_at,
             "rejection_reason": report.rejection_reason,

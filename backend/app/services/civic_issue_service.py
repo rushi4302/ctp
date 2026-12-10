@@ -114,6 +114,142 @@ class CivicIssueService:
         union = tokens1.union(tokens2)
         return float(len(intersection)) / float(len(union)) if union else 0.0
 
+    @staticmethod
+    def categories_compatible(category: str, issue_category: Optional[str], issue_ai_category: Optional[str] = None) -> bool:
+        """Same platform category (case-insensitive), or the issue's AI category.
+
+        Substring compatibility is kept for legacy composite labels such as
+        "Pothole" vs "Pothole/Road Damage", but an empty value never matches.
+        """
+        clean = (category or "").strip().lower()
+        if not clean:
+            return False
+        for other in (issue_category, issue_ai_category):
+            other_clean = (other or "").strip().lower()
+            if not other_clean:
+                continue
+            if clean == other_clean or clean in other_clean or other_clean in clean:
+                return True
+        return False
+
+    @classmethod
+    def evaluate_duplicates(
+        cls,
+        db: Session,
+        lat: float,
+        lon: float,
+        category: str,
+        description: str,
+        max_radius_meters: float = 75.0,
+        min_similarity: float = 0.20,
+        image_bytes: Optional[bytes] = None,
+        is_demo_data: Optional[bool] = None,
+        exclude_issue_ids: Optional[set] = None,
+    ) -> Dict[str, Any]:
+        """
+        Explainable duplicate/related issue detection.
+
+        Gates (all required): issue is active (PENDING/ASSIGNED/IN_PROGRESS),
+        compatible category, distance <= ``max_radius_meters``.
+        Evidence (any one links the report):
+          * semantic similarity >= configured threshold (when the optional
+            multilingual E5 model is enabled and loaded),
+          * token Jaccard similarity >= ``min_similarity``,
+          * near-identical photograph (dHash Hamming distance <= 6),
+          * rule fallback only (no semantic model): distance <= 30 m.
+        Returns the chosen issue plus a per-candidate explanation.
+        """
+        from app.services.image_similarity_service import (
+            ImageSimilarityService,
+            NEAR_DUPLICATE_MAX_DISTANCE,
+        )
+
+        active_statuses = [
+            CivicIssueStatus.PENDING.value,
+            CivicIssueStatus.ASSIGNED.value,
+            CivicIssueStatus.IN_PROGRESS.value,
+        ]
+        query = db.query(CivicIssue).filter(CivicIssue.status.in_(active_statuses))
+        if is_demo_data is not None:
+            # Demonstration submissions only link to demonstration issues and
+            # real submissions never link to them.
+            query = query.filter(CivicIssue.is_demo_data.is_(bool(is_demo_data)))
+        active_issues = query.all()
+
+        candidates = []
+        for issue in active_issues:
+            if exclude_issue_ids and issue.id in exclude_issue_ids:
+                continue
+            if bool(getattr(issue, "is_demo_data", False)) != bool(is_demo_data) and is_demo_data is not None:
+                continue
+            if not cls.categories_compatible(category, issue.category, getattr(issue, "ai_category", None)):
+                continue
+            distance = LocationService.haversine_distance_meters(lat, lon, issue.latitude, issue.longitude)
+            if distance <= max_radius_meters:
+                candidates.append((issue, distance))
+
+        semantic_scores = None
+        semantic_used = False
+        if settings.semantic_duplicate_enabled and candidates:
+            semantic_scores = SemanticDuplicateService.similarities(
+                description, [issue.description or "" for issue, _ in candidates]
+            )
+            semantic_used = semantic_scores is not None
+        method = "semantic+rules" if semantic_used else "rules"
+        threshold = settings.semantic_duplicate_similarity_threshold
+
+        image_hash = ImageSimilarityService.dhash(image_bytes) if image_bytes else None
+        evaluated = []
+        for index, (issue, distance) in enumerate(candidates):
+            text_similarity = cls.calculate_text_similarity(description, issue.description)
+            semantic = semantic_scores[index] if semantic_used else None
+            media_urls = [
+                media.file_url
+                for report in (getattr(issue, "reports", None) or [])
+                for media in (getattr(report, "media", None) or [])
+            ]
+            image_distance = ImageSimilarityService.min_distance(image_hash, media_urls) if image_hash is not None else None
+
+            reasons = []
+            if semantic is not None and semantic >= threshold:
+                reasons.append(f"semantic similarity {semantic:.2f} >= {threshold:.2f}")
+            if text_similarity >= min_similarity:
+                reasons.append(f"keyword overlap {text_similarity:.2f} >= {min_similarity:.2f}")
+            if image_distance is not None and image_distance <= NEAR_DUPLICATE_MAX_DISTANCE:
+                reasons.append(f"near-identical photo (hash distance {image_distance}/64)")
+            if not semantic_used and distance <= 30.0:
+                reasons.append(f"same category within 30 m ({distance:.0f} m)")
+            evaluated.append({
+                "issue": issue,
+                "issue_id": issue.id,
+                "distance_m": round(distance, 1),
+                "text_similarity": round(text_similarity, 3),
+                "semantic_similarity": round(semantic, 3) if semantic is not None else None,
+                "image_hash_distance": image_distance,
+                "matched": bool(reasons),
+                "reasons": reasons,
+            })
+
+        matched = [item for item in evaluated if item["matched"]]
+        best = None
+        if matched:
+            # Strongest semantic evidence first (when present), then distance.
+            best = max(
+                matched,
+                key=lambda item: (
+                    item["semantic_similarity"] if item["semantic_similarity"] is not None else -1.0,
+                    -item["distance_m"],
+                ),
+            )
+        return {
+            "match": best["issue"] if best else None,
+            "method": method,
+            "semantic_threshold": threshold if semantic_used else None,
+            "radius_m": max_radius_meters,
+            "best": {k: v for k, v in best.items() if k != "issue"} if best else None,
+            "candidates": [{k: v for k, v in item.items() if k != "issue"} for item in evaluated],
+        }
+
     @classmethod
     def find_matching_issue(
         cls,
@@ -125,96 +261,33 @@ class CivicIssueService:
         max_radius_meters: float = 75.0,
         min_similarity: float = 0.20,
     ) -> Optional[CivicIssue]:
-        """
-        Explainable duplicate/related issue detection.
-        Searches active Civic Issues within max_radius_meters having compatible category
-        and sufficient semantic similarity.
-        """
-        active_statuses = [
-            CivicIssueStatus.PENDING.value,
-            CivicIssueStatus.ASSIGNED.value,
-            CivicIssueStatus.IN_PROGRESS.value,
-        ]
+        """Backward-compatible wrapper returning only the matched issue."""
+        return cls.evaluate_duplicates(
+            db, lat, lon, category, description,
+            max_radius_meters=max_radius_meters, min_similarity=min_similarity,
+        )["match"]
 
-        active_issues = (
-            db.query(CivicIssue)
-            .filter(CivicIssue.status.in_(active_statuses))
-            .all()
+    @classmethod
+    def find_recent_resolved_issue(
+        cls, db: Session, report: Report, radius_m: float = 75.0, days: int = 90
+    ) -> Optional[Tuple[CivicIssue, float]]:
+        """A recently resolved/closed issue of the same category nearby (recurrence hint)."""
+        cutoff = datetime.now(timezone.utc) - timedelta(days=days)
+        query = db.query(CivicIssue).filter(
+            CivicIssue.status.in_([CivicIssueStatus.RESOLVED.value, CivicIssueStatus.CLOSED.value]),
+            CivicIssue.updated_at >= cutoff,
+            CivicIssue.is_demo_data.is_(bool(report.is_demo_data)),
         )
-
-        # Prefer semantic matching when its local model is explicitly enabled
-        # and available. Category and geographic gates still apply before text
-        # similarity is considered. A low semantic score does not fall through
-        # to proximity-only matching; the legacy matcher is used only if the
-        # optional model cannot run.
-        semantic_candidates = []
-        clean_cat = category.strip().lower()
-        for issue in active_issues:
-            issue_cat = (issue.category or "").strip().lower()
-            issue_ai_cat = (issue.ai_category or "").strip().lower()
-            category_matches = (
-                clean_cat == issue_cat
-                or clean_cat == issue_ai_cat
-                or (issue_cat in clean_cat or clean_cat in issue_cat)
-            )
-            if not category_matches:
+        best = None
+        for issue in query.all():
+            if not cls.categories_compatible(report.category, issue.category, issue.ai_category):
                 continue
             distance = LocationService.haversine_distance_meters(
-                lat, lon, issue.latitude, issue.longitude
+                report.latitude, report.longitude, issue.latitude, issue.longitude
             )
-            if distance <= max_radius_meters:
-                semantic_candidates.append((issue, distance))
-
-        if settings.semantic_duplicate_enabled:
-            similarities = SemanticDuplicateService.similarities(
-                description,
-                [issue.description or "" for issue, _ in semantic_candidates],
-            )
-            if similarities is not None:
-                qualified = [
-                    (similarity, distance, issue)
-                    for (issue, distance), similarity in zip(
-                        semantic_candidates, similarities
-                    )
-                    if similarity >= settings.semantic_duplicate_similarity_threshold
-                ]
-                if not qualified:
-                    return None
-                # Semantic evidence ranks first; distance resolves close ties.
-                return max(qualified, key=lambda item: (item[0], -item[1]))[2]
-
-        best_match: Optional[CivicIssue] = None
-        min_distance = float("inf")
-
-        for issue in active_issues:
-            # Category match or compatibility
-            issue_cat = (issue.category or "").strip().lower()
-            issue_ai_cat = (issue.ai_category or "").strip().lower()
-            category_matches = (
-                clean_cat == issue_cat
-                or clean_cat == issue_ai_cat
-                or (issue_cat in clean_cat or clean_cat in issue_cat)
-            )
-            if not category_matches:
-                continue
-
-            dist_m = LocationService.haversine_distance_meters(
-                lat, lon, issue.latitude, issue.longitude
-            )
-            if dist_m > max_radius_meters:
-                continue
-
-            sim_score = cls.calculate_text_similarity(description, issue.description)
-
-            # Match criteria:
-            # 1. Distance <= 75m and token Jaccard similarity >= 0.20
-            # 2. OR ultra-close proximity (<= 30m) with matching category
-            if sim_score >= min_similarity or dist_m <= 30.0:
-                if dist_m < min_distance:
-                    min_distance = dist_m
-                    best_match = issue
-
-        return best_match
+            if distance <= radius_m and (best is None or distance < best[1]):
+                best = (issue, distance)
+        return best
 
     @classmethod
     def attach_report_to_issue(
@@ -222,6 +295,7 @@ class CivicIssueService:
         db: Session,
         report: Report,
         issue: CivicIssue,
+        match_explanation: Optional[str] = None,
     ) -> CivicIssue:
         """
         Attaches a citizen submission (Report) to an existing Civic Issue.
@@ -244,7 +318,10 @@ class CivicIssueService:
             changed_by_id=report.reporter_id,
             previous_status=issue.status,
             new_status=issue.status,
-            comment=f"New citizen submission (Report #{report.id}) linked as duplicate/related issue.",
+            comment=(
+                f"New citizen submission (Report #{report.id}) linked as duplicate/related issue."
+                + (f" Evidence: {match_explanation}." if match_explanation else "")
+            ),
             created_at=now,
         )
         db.add(log)
@@ -258,6 +335,7 @@ class CivicIssueService:
         db: Session,
         report: Report,
         ward: Optional[str] = None,
+        creation_note: Optional[str] = None,
     ) -> CivicIssue:
         """
         Creates a new Civic Issue representing a newly identified civic problem
@@ -286,6 +364,7 @@ class CivicIssueService:
             assigned_worker_id=None,
             ai_category=report.ai_category,
             ai_confidence=report.ai_confidence,
+            is_demo_data=bool(report.is_demo_data),
             created_at=now,
             updated_at=now,
         )
@@ -301,7 +380,8 @@ class CivicIssueService:
             changed_by_id=report.reporter_id,
             previous_status="NONE",
             new_status=CivicIssueStatus.PENDING.value,
-            comment=f"Civic Issue created from initial citizen Report #{report.id}.",
+            comment=f"Civic Issue created from initial citizen Report #{report.id}."
+            + (f" {creation_note}" if creation_note else ""),
             created_at=now,
         )
         db.add(log)
@@ -314,25 +394,48 @@ class CivicIssueService:
         cls,
         db: Session,
         report: Report,
+        image_bytes: Optional[bytes] = None,
     ) -> Tuple[CivicIssue, bool]:
         """
         Checks for an existing active Civic Issue.
         If found, attaches the report. Otherwise creates a new Civic Issue.
-        Returns (issue, is_duplicate).
+        Returns (issue, is_duplicate). The explanation is stored on
+        ``report.duplicate_detection`` (transient) for the API response.
         """
-        matching_issue = cls.find_matching_issue(
+        evaluation = cls.evaluate_duplicates(
             db=db,
             lat=report.latitude,
             lon=report.longitude,
             category=report.category,
             description=report.description,
+            image_bytes=image_bytes,
+            is_demo_data=bool(report.is_demo_data),
         )
+        matching_issue = evaluation["match"]
+        summary = {k: v for k, v in evaluation.items() if k != "match"}
 
         if matching_issue:
-            updated_issue = cls.attach_report_to_issue(db, report, matching_issue)
+            explanation = "; ".join(evaluation["best"]["reasons"]) + f"; {evaluation['best']['distance_m']:.0f} m from the issue"
+            updated_issue = cls.attach_report_to_issue(db, report, matching_issue, match_explanation=explanation)
+            summary.update({"linked_to_existing_issue": True, "issue_id": updated_issue.id,
+                            "report_count": updated_issue.report_count, "explanation": explanation})
+            report.duplicate_detection = summary
             return updated_issue, True
 
-        new_issue = cls.create_issue_from_report(db, report)
+        note = None
+        recurrence = cls.find_recent_resolved_issue(db, report)
+        if recurrence:
+            previous, distance = recurrence
+            note = (
+                f"Possible recurrence: issue #{previous.id} in the same category was "
+                f"{previous.status.lower()} {distance:.0f} m away; a new issue was opened for review."
+            )
+            summary["possible_recurrence_of_issue_id"] = previous.id
+        new_issue = cls.create_issue_from_report(db, report, creation_note=note)
+        summary.update({"linked_to_existing_issue": False, "issue_id": new_issue.id,
+                        "report_count": new_issue.report_count,
+                        "explanation": note or "No active issue of a compatible category with matching evidence nearby; a new civic issue was created."})
+        report.duplicate_detection = summary
         return new_issue, False
 
     @classmethod
@@ -879,6 +982,115 @@ class CivicIssueService:
         db.refresh(report)
         return report
 
+    @staticmethod
+    def public_issue_filter():
+        """Public views exclude demonstration data unless local demo mode is on."""
+        from sqlalchemy import true
+
+        if settings.public_stats_include_demo_data:
+            return true()
+        return ~CivicIssue.is_synthetic
+
+    @staticmethod
+    def public_data_notice(base: str) -> str:
+        if settings.public_stats_include_demo_data:
+            return (
+                "DEMONSTRATION MODE: these figures include fictional demonstration records "
+                "created for a project presentation. They are not real civic activity. " + base
+            )
+        return "Public metrics exclude records marked as synthetic demonstrations. " + base
+
+    @classmethod
+    def _extended_issue_metrics(cls, db: Session, issues: List[CivicIssue]) -> Dict[str, Any]:
+        """Response time, department performance, ageing, recurrence and hotspots."""
+        now = datetime.now(timezone.utc).replace(tzinfo=None)
+        open_statuses = {
+            CivicIssueStatus.PENDING.value,
+            CivicIssueStatus.ASSIGNED.value,
+            CivicIssueStatus.IN_PROGRESS.value,
+        }
+        done_statuses = {CivicIssueStatus.RESOLVED.value, CivicIssueStatus.CLOSED.value}
+
+        def naive(value):
+            if value is None:
+                return None
+            return value.replace(tzinfo=None) if value.tzinfo else value
+
+        issue_ids = [issue.id for issue in issues]
+        first_action: Dict[int, datetime] = {}
+        recurrence_ids = set()
+        if issue_ids:
+            logs = (
+                db.query(CivicIssueStatusLog)
+                .filter(CivicIssueStatusLog.civic_issue_id.in_(issue_ids))
+                .order_by(CivicIssueStatusLog.created_at.asc())
+                .all()
+            )
+            for log in logs:
+                if (
+                    log.previous_status == CivicIssueStatus.PENDING.value
+                    and log.new_status != CivicIssueStatus.PENDING.value
+                    and log.civic_issue_id not in first_action
+                ):
+                    first_action[log.civic_issue_id] = naive(log.created_at)
+                if log.previous_status == "NONE" and "Possible recurrence" in (log.comment or ""):
+                    recurrence_ids.add(log.civic_issue_id)
+
+        response_hours = []
+        for issue in issues:
+            acted = first_action.get(issue.id)
+            created = naive(issue.created_at)
+            if acted and created and acted >= created:
+                response_hours.append((acted - created).total_seconds() / 3600.0)
+
+        ageing = {"0-7 days": 0, "8-30 days": 0, "31+ days": 0}
+        for issue in issues:
+            if issue.status in open_statuses and issue.created_at:
+                age_days = (now - naive(issue.created_at)).days
+                key = "0-7 days" if age_days <= 7 else "8-30 days" if age_days <= 30 else "31+ days"
+                ageing[key] += 1
+
+        departments: Dict[str, Dict[str, Any]] = {}
+        for issue in issues:
+            name = (issue.assigned_department_id or "").strip() or "Unassigned"
+            entry = departments.setdefault(name, {"department": name, "total": 0, "open": 0, "resolved": 0, "_hours": []})
+            entry["total"] += 1
+            if issue.status in done_statuses:
+                entry["resolved"] += 1
+                resolved_at, created = naive(issue.resolved_at or issue.closed_at), naive(issue.created_at)
+                if resolved_at and created and resolved_at >= created:
+                    entry["_hours"].append((resolved_at - created).total_seconds() / 3600.0)
+            elif issue.status in open_statuses:
+                entry["open"] += 1
+        department_performance = []
+        for entry in sorted(departments.values(), key=lambda item: -item["total"]):
+            hours = entry.pop("_hours")
+            entry["resolution_rate"] = round(entry["resolved"] / entry["total"] * 100.0, 1) if entry["total"] else 0.0
+            entry["average_resolution_hours"] = round(sum(hours) / len(hours), 1) if hours else None
+            department_performance.append(entry)
+
+        hotspots: Dict[str, Dict[str, Any]] = {}
+        for issue in issues:
+            if issue.status not in open_statuses:
+                continue
+            name = (issue.locality or "").strip() or "Unknown locality"
+            spot = hotspots.setdefault(name, {"locality": name, "open_issues": 0, "reports": 0, "high_critical": 0})
+            spot["open_issues"] += 1
+            spot["reports"] += issue.report_count or 0
+            if issue.severity in (ReportSeverity.HIGH.value, ReportSeverity.CRITICAL.value):
+                spot["high_critical"] += 1
+        hotspot_list = sorted(hotspots.values(), key=lambda item: (-item["open_issues"], -item["high_critical"]))
+
+        return {
+            "average_response_hours": round(sum(response_hours) / len(response_hours), 1) if response_hours else None,
+            "response_time_sample_size": len(response_hours),
+            "pending_ageing": ageing,
+            "department_performance": department_performance,
+            "recurring_issues_count": len(recurrence_ids),
+            "duplicate_reports_linked": sum(max(0, (issue.report_count or 0) - 1) for issue in issues),
+            "hotspots": hotspot_list[:8],
+        }
+
     @classmethod
     def get_transparency_statistics(
         cls,
@@ -894,11 +1106,15 @@ class CivicIssueService:
         # Active reports only
         rep_query = db.query(Report).filter(
             Report.moderation_status == ModerationStatus.ACTIVE.value,
-            ~Report.civic_issue.has(CivicIssue.is_synthetic),
         )
+        if not settings.public_stats_include_demo_data:
+            rep_query = rep_query.filter(
+                ~Report.civic_issue.has(CivicIssue.is_synthetic),
+                Report.is_demo_data.is_(False),
+            )
         issue_query = db.query(CivicIssue).filter(
             CivicIssue.report_count > 0,
-            ~CivicIssue.is_synthetic,
+            cls.public_issue_filter(),
         )
 
         if ward and ward.strip():
@@ -991,7 +1207,11 @@ class CivicIssueService:
             "locality_distribution": locality_breakdown,
             "ward_distribution": ward_breakdown,
             "multi_report_issues_count": multi_report_issues,
-            "data_notice": "Public metrics exclude records marked as synthetic demonstrations. The Civic Health Score is a project-defined measure, not an official municipal rating.",
+            **cls._extended_issue_metrics(db, issue_query.all()),
+            "includes_demo_data": bool(settings.public_stats_include_demo_data),
+            "data_notice": cls.public_data_notice(
+                "The Civic Health Index is a project-defined indicator, not an official municipal rating."
+            ),
         }
 
     @classmethod
@@ -1018,7 +1238,7 @@ class CivicIssueService:
         """
         issue_query = db.query(CivicIssue).filter(
             CivicIssue.report_count > 0,
-            ~CivicIssue.is_synthetic,
+            cls.public_issue_filter(),
         )
         if ward and ward.strip():
             issue_query = issue_query.filter(CivicIssue.ward == ward.strip())
@@ -1034,9 +1254,9 @@ class CivicIssueService:
                 "locality": locality,
                 "total_issues_analyzed": total_issues,
                 "components": {},
-                "data_notice": (
-                    f"Insufficient data for a Civic Health Index: {total_issues} active non-synthetic issues; "
-                    "at least 5 are required. Synthetic demonstration records are excluded."
+                "data_notice": cls.public_data_notice(
+                    f"Insufficient data for a Civic Health Index: {total_issues} issues in this scope; "
+                    "at least 5 are required, so no score is shown."
                 ),
             }
 
@@ -1142,5 +1362,7 @@ class CivicIssueService:
                 "description": f"{multi_reports}/{total_issues} issues have multiple linked citizen submissions.",
                 },
             },
-            "data_notice": "Development/test database. Metrics may include synthetic test records and are not official municipal data.",
+            "data_notice": cls.public_data_notice(
+                "The Civic Health Index is a project-defined indicator, not an official or independently validated municipal rating."
+            ),
         }
