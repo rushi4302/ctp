@@ -215,6 +215,29 @@ class _ReportDetailScreenState extends ConsumerState<ReportDetailScreen> {
     );
   }
 
+  Widget _metaText(IconData icon, String text) => Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 15, color: AppColors.textSecondary),
+          const SizedBox(width: 4),
+          Text(text, style: const TextStyle(fontSize: 12.5, color: AppColors.textSecondary)),
+        ],
+      );
+
+  Widget _notice(IconData icon, String text, Color bg, Color fg) => Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(10)),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Icon(icon, size: 20, color: fg),
+            const SizedBox(width: 10),
+            Expanded(child: Text(text, style: TextStyle(color: fg, height: 1.35))),
+          ],
+        ),
+      );
+
   @override
   Widget build(BuildContext context) {
     final authState = ref.watch(authProvider);
@@ -255,14 +278,12 @@ class _ReportDetailScreenState extends ConsumerState<ReportDetailScreen> {
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
-        title: Text(presentComplaintTitle(report.title, isSynthetic: report.isSynthetic), maxLines: 1, overflow: TextOverflow.ellipsis),
-        backgroundColor: AppColors.primary,
-        foregroundColor: Colors.white,
+        title: Text('Complaint #${report.id}', maxLines: 1, overflow: TextOverflow.ellipsis),
         actions: [
           if (canDelete)
             IconButton(
               icon: _isDeleting
-                  ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                  ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
                   : const Icon(Icons.delete_outline),
               tooltip: 'Delete complaint',
               onPressed: _isDeleting ? null : _deleteReport,
@@ -276,16 +297,26 @@ class _ReportDetailScreenState extends ConsumerState<ReportDetailScreen> {
         ],
       ),
       body: SingleChildScrollView(
-        child: Column(
+        child: Center(
+          child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 900),
+          child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             // Image Preview
             if (report.media.isNotEmpty)
-              CachedNetworkImage(
+              Container(
+                margin: const EdgeInsets.fromLTRB(18, 18, 18, 0),
+                clipBehavior: Clip.antiAlias,
+                decoration: BoxDecoration(
+                  color: Colors.grey.shade200,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: CachedNetworkImage(
                 imageUrl: report.media.first.fullUrl,
-                height: 250,
+                height: 340,
                 width: double.infinity,
-                fit: BoxFit.cover,
+                fit: BoxFit.contain,
                 placeholder: (_, __) => Container(
                   height: 250,
                   color: Colors.grey.shade200,
@@ -296,6 +327,7 @@ class _ReportDetailScreenState extends ConsumerState<ReportDetailScreen> {
                   color: Colors.grey.shade100,
                   child: const Icon(Icons.broken_image, size: 48, color: Colors.grey),
                 ),
+              ),
               ),
 
             Padding(
@@ -374,21 +406,34 @@ class _ReportDetailScreenState extends ConsumerState<ReportDetailScreen> {
                     presentComplaintDescription(report.description, isSynthetic: report.isSynthetic),
                     style: const TextStyle(fontSize: 15, height: 1.4, color: AppColors.textSecondary),
                   ),
-                  if (report.isSynthetic || report.relatedReportCount > 1) ...[
+                  const SizedBox(height: 10),
+                  Wrap(
+                    spacing: 14,
+                    runSpacing: 6,
+                    children: [
+                      if (user != null && user.id == report.reporterId)
+                        _metaText(Icons.person_outline, 'Reported by you'),
+                      _metaText(Icons.schedule, 'Submitted ${DateFormat('d MMM yyyy, h:mm a').format(report.createdAt.toLocal())}'),
+                      _metaText(Icons.priority_high, 'Severity: ${report.severity[0]}${report.severity.substring(1).toLowerCase()}'),
+                    ],
+                  ),
+                  if (report.isSynthetic) ...[
                     const SizedBox(height: 12),
-                    Container(
-                      width: double.infinity,
-                      padding: const EdgeInsets.all(12),
-                      decoration: BoxDecoration(
-                        color: report.isSynthetic ? Colors.orange.shade50 : Colors.indigo.shade50,
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      child: Text(
-                        report.isSynthetic
-                            ? 'Synthetic demonstration record — not an official or citizen submission.'
-                            : 'This report is linked to a related civic issue with ${report.relatedReportCount} reports. Reports remain individually tracked.',
-                        style: TextStyle(color: report.isSynthetic ? Colors.deepOrange.shade900 : Colors.indigo.shade900),
-                      ),
+                    _notice(
+                      Icons.science_outlined,
+                      'Demonstration record: fictional data created for a project presentation, not a real citizen complaint.',
+                      Colors.orange.shade50,
+                      Colors.deepOrange.shade900,
+                    ),
+                  ],
+                  if (report.relatedReportCount > 1) ...[
+                    const SizedBox(height: 12),
+                    _notice(
+                      Icons.groups_outlined,
+                      '${report.relatedReportCount} citizens reported this problem. The platform linked these reports to one civic issue '
+                      '(nearby location, compatible category and similar description or photo). Each report is still tracked individually.',
+                      Colors.indigo.shade50,
+                      Colors.indigo.shade900,
                     ),
                   ],
                   const SizedBox(height: 20),
@@ -411,12 +456,21 @@ class _ReportDetailScreenState extends ConsumerState<ReportDetailScreen> {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 const Text(
-                                  'AI Classification',
+                                  'AI suggestion (advisory)',
                                   style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: Colors.blueGrey),
                                 ),
                                 Text(
-                                  'Predicted Category: ${report.aiCategory} (${((report.aiConfidence ?? 0.0) * 100).toStringAsFixed(1)}% confidence)',
+                                  report.aiConfidence != null
+                                      ? 'Suggested category: ${report.aiCategory} (model score ${(report.aiConfidence! * 100).toStringAsFixed(1)}%, uncalibrated)'
+                                      : 'Suggested category: ${report.aiCategory} (image and text models agreed; no single confidence score)',
                                   style: const TextStyle(fontSize: 12, color: Colors.blueAccent, fontWeight: FontWeight.w600),
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  report.aiCategory == report.category
+                                      ? 'Matches the category chosen by the citizen.'
+                                      : 'Differs from the citizen\'s category (${report.category}). The citizen\'s choice is kept.',
+                                  style: const TextStyle(fontSize: 11, color: AppColors.textSecondary),
                                 ),
                               ],
                             ),
@@ -620,10 +674,12 @@ class _ReportDetailScreenState extends ConsumerState<ReportDetailScreen> {
                                     ),
                                   );
                                 },
-                                icon: const Icon(Icons.verified),
-                                label: const Text('View Official Resolution Details'),
+                                icon: Icon(report.status == 'RESOLVED' || report.status == 'CLOSED' ? Icons.verified : Icons.hub_outlined),
+                                label: Text(report.status == 'RESOLVED' || report.status == 'CLOSED'
+                                    ? 'View resolution evidence and issue history'
+                                    : 'View linked civic issue and its history'),
                                 style: ElevatedButton.styleFrom(
-                                  backgroundColor: Colors.green.shade700,
+                                  backgroundColor: report.status == 'RESOLVED' || report.status == 'CLOSED' ? Colors.green.shade700 : AppColors.primary,
                                   foregroundColor: Colors.white,
                                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                                 ),
@@ -723,8 +779,8 @@ class _ReportDetailScreenState extends ConsumerState<ReportDetailScreen> {
                                           style: TextStyle(fontWeight: FontWeight.bold, color: logColor, fontSize: 13),
                                         ),
                                         Text(
-                                          '${log.createdAt.hour}:${log.createdAt.minute.toString().padLeft(2, '0')}',
-                                          style: TextStyle(color: Colors.grey.shade500, fontSize: 11),
+                                          DateFormat('d MMM yyyy, h:mm a').format(log.createdAt.toLocal()),
+                                          style: TextStyle(color: Colors.grey.shade600, fontSize: 11),
                                         ),
                                       ],
                                     ),
@@ -772,8 +828,8 @@ class _ReportDetailScreenState extends ConsumerState<ReportDetailScreen> {
                                   style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
                                 ),
                                 Text(
-                                  '${comment.createdAt.hour}:${comment.createdAt.minute.toString().padLeft(2, '0')}',
-                                  style: TextStyle(color: Colors.grey.shade400, fontSize: 11),
+                                  DateFormat('d MMM yyyy, h:mm a').format(comment.createdAt.toLocal()),
+                                  style: TextStyle(color: Colors.grey.shade500, fontSize: 11),
                                 ),
                               ],
                             ),
@@ -814,6 +870,8 @@ class _ReportDetailScreenState extends ConsumerState<ReportDetailScreen> {
               ),
             ),
           ],
+        ),
+        ),
         ),
       ),
     );

@@ -12,6 +12,11 @@ import '../../../shared/models/civic_issue_model.dart';
 import '../../../shared/utils/complaint_presentation.dart';
 import '../../auth/providers/auth_provider.dart';
 import '../../maps/screens/single_location_map_screen.dart';
+import 'package:go_router/go_router.dart';
+
+extension _IfEmpty on String {
+  String ifEmpty(String fallback) => isEmpty ? fallback : this;
+}
 
 class CivicIssueDetailScreen extends ConsumerStatefulWidget {
   final int issueId;
@@ -67,7 +72,7 @@ class _CivicIssueDetailScreenState extends ConsumerState<CivicIssueDetailScreen>
         builder: (context, setDialogState) {
           Future<void> pickImage() async {
             final picker = ImagePicker();
-            final picked = await picker.pickImage(source: ImageSource.camera, imageQuality: 80);
+            final picked = await picker.pickImage(source: ImageSource.gallery, imageQuality: 80);
             if (picked != null) {
               final bytes = await picked.readAsBytes();
               setDialogState(() {
@@ -125,7 +130,7 @@ class _CivicIssueDetailScreenState extends ConsumerState<CivicIssueDetailScreen>
                     OutlinedButton.icon(
                       onPressed: pickImage,
                       icon: const Icon(Icons.camera_alt),
-                      label: const Text('Capture Proof of Work'),
+                      label: const Text('Upload resolution photo'),
                       style: OutlinedButton.styleFrom(
                         padding: const EdgeInsets.symmetric(vertical: 16),
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
@@ -232,21 +237,25 @@ class _CivicIssueDetailScreenState extends ConsumerState<CivicIssueDetailScreen>
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
-        title: Text('Issue #${issue.id}', maxLines: 1),
-        backgroundColor: AppColors.primaryDark,
-        foregroundColor: Colors.white,
+        title: Text('Civic issue #${issue.id}', maxLines: 1),
         actions: [
           if (isAuthority && issue.status != 'RESOLVED' && issue.status != 'CLOSED')
-            IconButton(
-              icon: const Icon(Icons.check_circle_outline),
-              tooltip: 'Resolve Issue',
-              onPressed: _showResolveDialog,
+            Padding(
+              padding: const EdgeInsets.only(right: 8),
+              child: FilledButton.icon(
+                icon: const Icon(Icons.check_circle_outline),
+                label: const Text('Resolve with evidence'),
+                onPressed: _showResolveDialog,
+              ),
             ),
         ],
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(16),
-        child: Column(
+        child: Center(
+          child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 1000),
+          child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             // Header Info
@@ -473,7 +482,21 @@ class _CivicIssueDetailScreenState extends ConsumerState<CivicIssueDetailScreen>
                     const SizedBox(height: 12),
                     _buildDetailRow(Icons.warning, 'Severity', issue.severity),
                     const SizedBox(height: 12),
-                    _buildDetailRow(Icons.map, 'Ward', issue.ward ?? 'Unknown'),
+                    _buildDetailRow(Icons.place_outlined, 'Locality', [
+                      if (issue.locality != null) issue.locality!,
+                      if (issue.address != null) issue.address!,
+                    ].join(' · ').ifEmpty('Not recorded')),
+                    const SizedBox(height: 12),
+                    _buildDetailRow(Icons.account_tree_outlined, 'Department',
+                        issue.assignedDepartmentId == null || issue.assignedDepartmentId!.isEmpty
+                            ? 'Not assigned yet'
+                            : presentDepartment(issue.assignedDepartmentId!, isSynthetic: issue.isSynthetic)),
+                    const SizedBox(height: 12),
+                    _buildDetailRow(Icons.event, 'Opened', DateFormat('d MMM yyyy, h:mm a').format(issue.createdAt.toLocal())),
+                    if (issue.ward != null) ...[
+                      const SizedBox(height: 12),
+                      _buildDetailRow(Icons.map, 'Ward', issue.ward!),
+                    ],
                     const SizedBox(height: 12),
                     _buildDetailRow(Icons.people, 'Citizen Reports', '${issue.reportCount} linked report(s)'),
                     const SizedBox(height: 16),
@@ -508,6 +531,8 @@ class _CivicIssueDetailScreenState extends ConsumerState<CivicIssueDetailScreen>
               ),
             ),
             const SizedBox(height: 24),
+
+            _buildLinkedReports(issue),
 
             // Chronological Status Timeline
             const Text(
@@ -551,7 +576,7 @@ class _CivicIssueDetailScreenState extends ConsumerState<CivicIssueDetailScreen>
                                     style: TextStyle(fontWeight: FontWeight.bold, color: logColor, fontSize: 13),
                                   ),
                                   Text(
-                                    DateFormat('MMM d, hh:mm a').format(log.createdAt),
+                                    DateFormat('d MMM yyyy, h:mm a').format(log.createdAt.toLocal()),
                                     style: TextStyle(color: Colors.grey.shade500, fontSize: 11),
                                   ),
                                 ],
@@ -569,7 +594,62 @@ class _CivicIssueDetailScreenState extends ConsumerState<CivicIssueDetailScreen>
             const SizedBox(height: 24),
           ],
         ),
+        ),
+        ),
       ),
+    );
+  }
+
+  Widget _buildLinkedReports(CivicIssueModel issue) {
+    if (issue.reports.isEmpty) return const SizedBox.shrink();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          'Linked citizen reports (${issue.reports.length})',
+          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: AppColors.textPrimary),
+        ),
+        const SizedBox(height: 4),
+        const Text(
+          'Reports of the same problem are grouped under this issue but remain individual records with their own history.',
+          style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
+        ),
+        const SizedBox(height: 10),
+        Card(
+          margin: EdgeInsets.zero,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+          child: Column(
+            children: [
+              for (final (index, r) in issue.reports.indexed) ...[
+                if (index > 0) const Divider(height: 1),
+                ListTile(
+                  leading: ClipRRect(
+                    borderRadius: BorderRadius.circular(6),
+                    child: r.media.isNotEmpty
+                        ? CachedNetworkImage(
+                            imageUrl: r.media.first.fullUrl,
+                            width: 56,
+                            height: 56,
+                            fit: BoxFit.cover,
+                            errorWidget: (_, __, ___) => const SizedBox(width: 56, height: 56, child: Icon(Icons.broken_image)),
+                          )
+                        : Container(width: 56, height: 56, color: Colors.grey.shade200, child: const Icon(Icons.image_not_supported)),
+                  ),
+                  title: Text('#${r.id} · ${presentComplaintTitle(r.title, isSynthetic: r.isSynthetic)}',
+                      maxLines: 1, overflow: TextOverflow.ellipsis),
+                  subtitle: Text(
+                    '${index == 0 ? 'First report' : 'Linked report'} · ${DateFormat('d MMM yyyy, h:mm a').format(r.createdAt.toLocal())} · ${humanizeStatus(r.status)}',
+                    style: const TextStyle(fontSize: 12),
+                  ),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => context.push('/reports/${r.id}'),
+                ),
+              ],
+            ],
+          ),
+        ),
+        const SizedBox(height: 24),
+      ],
     );
   }
 
