@@ -111,3 +111,6 @@ ai/datasets/
 
 # Project root Python environment
 /ctp_env/
+
+# Demo photographs: third-party licensed images kept local (see backend/demo_assets/PROVENANCE.md)
+backend/demo_assets/photos/

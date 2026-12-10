@@ -57,6 +57,12 @@ STOP_WORDS = {
     "koi", "ye", "yah", "woh", "vo", "kripya", "please",
 }
 
+# Heuristic floor used only together with the 30 m proximity gate. E5 cosine
+# scores are compressed (unrelated civic complaints often score 0.80-0.85), so
+# this is not a standalone duplicate signal. Not calibrated on labelled pairs.
+SEMANTIC_PROXIMITY_FLOOR = 0.80
+
+
 class CivicIssueService:
     @staticmethod
     def _sync_linked_report_statuses(
@@ -219,6 +225,11 @@ class CivicIssueService:
                 reasons.append(f"near-identical photo (hash distance {image_distance}/64)")
             if not semantic_used and distance <= 30.0:
                 reasons.append(f"same category within 30 m ({distance:.0f} m)")
+            elif semantic is not None and distance <= 30.0 and semantic >= SEMANTIC_PROXIMITY_FLOOR and not reasons:
+                # Very close, same category and moderately similar wording.
+                reasons.append(
+                    f"same category within 30 m ({distance:.0f} m) and semantic similarity {semantic:.2f} >= {SEMANTIC_PROXIMITY_FLOOR:.2f}"
+                )
             evaluated.append({
                 "issue": issue,
                 "issue_id": issue.id,

@@ -3,7 +3,7 @@ from io import BytesIO
 
 from PIL import Image
 
-from scripts.seed_demo_data import (
+from scripts.legacy_demo_illustrations import (
     DEMO_PREFIX,
     LOCALITIES,
     SCENARIOS,

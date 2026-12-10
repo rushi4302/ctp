@@ -1,0 +1,373 @@
+[
+ {
+  "file": "pothole_01.jpg",
+  "category": "pothole",
+  "original_file": "potholes429_png.rf.95ee05e6b57a78852aaae1e779b08a78.jpg",
+  "dataset": "Roboflow Universe civic_issues_v1 (v1 export, train split)",
+  "license": "CC BY 4.0",
+  "source_page": "https://universe.roboflow.com/abhay-tko6t/civic_issues_v1-dc7ae",
+  "author": "Roboflow Universe user abhay-tko6t (dataset publisher)",
+  "modifications": "resized to max 1024 px, re-encoded JPEG, metadata stripped"
+ },
+ {
+  "file": "pothole_02.jpg",
+  "category": "pothole",
+  "original_file": "potholes387_png.rf.d155e77c98b837e03482644fda443a2e.jpg",
+  "dataset": "Roboflow Universe civic_issues_v1 (v1 export, train split)",
+  "license": "CC BY 4.0",
+  "source_page": "https://universe.roboflow.com/abhay-tko6t/civic_issues_v1-dc7ae",
+  "author": "Roboflow Universe user abhay-tko6t (dataset publisher)",
+  "modifications": "resized to max 1024 px, re-encoded JPEG, metadata stripped"
+ },
+ {
+  "file": "pothole_03.jpg",
+  "category": "pothole",
+  "original_file": "potholes516_png.rf.db57884a6e78b0db0543fadfc8d2bb81.jpg",
+  "dataset": "Roboflow Universe civic_issues_v1 (v1 export, train split)",
+  "license": "CC BY 4.0",
+  "source_page": "https://universe.roboflow.com/abhay-tko6t/civic_issues_v1-dc7ae",
+  "author": "Roboflow Universe user abhay-tko6t (dataset publisher)",
+  "modifications": "resized to max 1024 px, re-encoded JPEG, metadata stripped"
+ },
+ {
+  "file": "pothole_04.jpg",
+  "category": "pothole",
+  "original_file": "potholes151_png.rf.feaeb2fdb036ab64ebad16caad80d3bd.jpg",
+  "dataset": "Roboflow Universe civic_issues_v1 (v1 export, train split)",
+  "license": "CC BY 4.0",
+  "source_page": "https://universe.roboflow.com/abhay-tko6t/civic_issues_v1-dc7ae",
+  "author": "Roboflow Universe user abhay-tko6t (dataset publisher)",
+  "modifications": "resized to max 1024 px, re-encoded JPEG, metadata stripped"
+ },
+ {
+  "file": "pothole_05.jpg",
+  "category": "pothole",
+  "original_file": "potholes156_png.rf.28320994405e7d3745423218b92cbe06.jpg",
+  "dataset": "Roboflow Universe civic_issues_v1 (v1 export, train split)",
+  "license": "CC BY 4.0",
+  "source_page": "https://universe.roboflow.com/abhay-tko6t/civic_issues_v1-dc7ae",
+  "author": "Roboflow Universe user abhay-tko6t (dataset publisher)",
+  "modifications": "resized to max 1024 px, re-encoded JPEG, metadata stripped"
+ },
+ {
+  "file": "pothole_06.jpg",
+  "category": "pothole",
+  "original_file": "potholes646_png.rf.4d7c6f3b260e44442101b15759fcbd65.jpg",
+  "dataset": "Roboflow Universe civic_issues_v1 (v1 export, train split)",
+  "license": "CC BY 4.0",
+  "source_page": "https://universe.roboflow.com/abhay-tko6t/civic_issues_v1-dc7ae",
+  "author": "Roboflow Universe user abhay-tko6t (dataset publisher)",
+  "modifications": "resized to max 1024 px, re-encoded JPEG, metadata stripped"
+ },
+ {
+  "file": "pothole_07.jpg",
+  "category": "pothole",
+  "original_file": "potholes568_png.rf.0bf8e451cd4a33eea3502700a46bab1a.jpg",
+  "dataset": "Roboflow Universe civic_issues_v1 (v1 export, train split)",
+  "license": "CC BY 4.0",
+  "source_page": "https://universe.roboflow.com/abhay-tko6t/civic_issues_v1-dc7ae",
+  "author": "Roboflow Universe user abhay-tko6t (dataset publisher)",
+  "modifications": "resized to max 1024 px, re-encoded JPEG, metadata stripped"
+ },
+ {
+  "file": "pothole_08.jpg",
+  "category": "pothole",
+  "original_file": "potholes150_png.rf.baac97aea95db2141377cf168e440635.jpg",
+  "dataset": "Roboflow Universe civic_issues_v1 (v1 export, train split)",
+  "license": "CC BY 4.0",
+  "source_page": "https://universe.roboflow.com/abhay-tko6t/civic_issues_v1-dc7ae",
+  "author": "Roboflow Universe user abhay-tko6t (dataset publisher)",
+  "modifications": "resized to max 1024 px, re-encoded JPEG, metadata stripped"
+ },
+ {
+  "file": "pothole_09.jpg",
+  "category": "pothole",
+  "original_file": "potholes539_png.rf.37354369b972cbffd649c96a5ddef021.jpg",
+  "dataset": "Roboflow Universe civic_issues_v1 (v1 export, train split)",
+  "license": "CC BY 4.0",
+  "source_page": "https://universe.roboflow.com/abhay-tko6t/civic_issues_v1-dc7ae",
+  "author": "Roboflow Universe user abhay-tko6t (dataset publisher)",
+  "modifications": "resized to max 1024 px, re-encoded JPEG, metadata stripped"
+ },
+ {
+  "file": "pothole_10.jpg",
+  "category": "pothole",
+  "original_file": "potholes494_png.rf.894d8cf0f46129d071025ea8f08588ac.jpg",
+  "dataset": "Roboflow Universe civic_issues_v1 (v1 export, train split)",
+  "license": "CC BY 4.0",
+  "source_page": "https://universe.roboflow.com/abhay-tko6t/civic_issues_v1-dc7ae",
+  "author": "Roboflow Universe user abhay-tko6t (dataset publisher)",
+  "modifications": "resized to max 1024 px, re-encoded JPEG, metadata stripped"
+ },
+ {
+  "file": "pothole_11.jpg",
+  "category": "pothole",
+  "original_file": "potholes185_png.rf.b84a648d782e2ae9cf62df3d64c7359c.jpg",
+  "dataset": "Roboflow Universe civic_issues_v1 (v1 export, train split)",
+  "license": "CC BY 4.0",
+  "source_page": "https://universe.roboflow.com/abhay-tko6t/civic_issues_v1-dc7ae",
+  "author": "Roboflow Universe user abhay-tko6t (dataset publisher)",
+  "modifications": "resized to max 1024 px, re-encoded JPEG, metadata stripped"
+ },
+ {
+  "file": "pothole_12.jpg",
+  "category": "pothole",
+  "original_file": "potholes42_png.rf.26e788d2bc3f748a1c8f56badcfae315.jpg",
+  "dataset": "Roboflow Universe civic_issues_v1 (v1 export, train split)",
+  "license": "CC BY 4.0",
+  "source_page": "https://universe.roboflow.com/abhay-tko6t/civic_issues_v1-dc7ae",
+  "author": "Roboflow Universe user abhay-tko6t (dataset publisher)",
+  "modifications": "resized to max 1024 px, re-encoded JPEG, metadata stripped"
+ },
+ {
+  "file": "pothole_13.jpg",
+  "category": "pothole",
+  "original_file": "potholes392_png.rf.9deb71bf24d2a591061cc71794b3d35e.jpg",
+  "dataset": "Roboflow Universe civic_issues_v1 (v1 export, train split)",
+  "license": "CC BY 4.0",
+  "source_page": "https://universe.roboflow.com/abhay-tko6t/civic_issues_v1-dc7ae",
+  "author": "Roboflow Universe user abhay-tko6t (dataset publisher)",
+  "modifications": "resized to max 1024 px, re-encoded JPEG, metadata stripped"
+ },
+ {
+  "file": "pothole_14.jpg",
+  "category": "pothole",
+  "original_file": "potholes263_png.rf.9ec98580638efdecd1cd902f5dc03ed5.jpg",
+  "dataset": "Roboflow Universe civic_issues_v1 (v1 export, train split)",
+  "license": "CC BY 4.0",
+  "source_page": "https://universe.roboflow.com/abhay-tko6t/civic_issues_v1-dc7ae",
+  "author": "Roboflow Universe user abhay-tko6t (dataset publisher)",
+  "modifications": "resized to max 1024 px, re-encoded JPEG, metadata stripped"
+ },
+ {
+  "file": "pothole_15.jpg",
+  "category": "pothole",
+  "original_file": "potholes362_png.rf.b44975035aa1532893d8c2ba3dfbda86.jpg",
+  "dataset": "Roboflow Universe civic_issues_v1 (v1 export, train split)",
+  "license": "CC BY 4.0",
+  "source_page": "https://universe.roboflow.com/abhay-tko6t/civic_issues_v1-dc7ae",
+  "author": "Roboflow Universe user abhay-tko6t (dataset publisher)",
+  "modifications": "resized to max 1024 px, re-encoded JPEG, metadata stripped"
+ },
+ {
+  "file": "garbage_01.jpg",
+  "category": "garbage",
+  "original_file": "7dabff49bbd3.jpg",
+  "dataset": "pLitterStreet - Street Level Plastic Litter Detection Dataset (selected train image)",
+  "license": "CC BY 4.0",
+  "source_page": "https://doi.org/10.5281/zenodo.8288500",
+  "author": "Sriram Reddy Mandhati et al. (2022)",
+  "modifications": "resized to max 1024 px, re-encoded JPEG, metadata stripped"
+ },
+ {
+  "file": "garbage_02.jpg",
+  "category": "garbage",
+  "original_file": "cb1876ccea53.jpg",
+  "dataset": "pLitterStreet - Street Level Plastic Litter Detection Dataset (selected train image)",
+  "license": "CC BY 4.0",
+  "source_page": "https://doi.org/10.5281/zenodo.8288500",
+  "author": "Sriram Reddy Mandhati et al. (2022)",
+  "modifications": "resized to max 1024 px, re-encoded JPEG, metadata stripped"
+ },
+ {
+  "file": "garbage_03.jpg",
+  "category": "garbage",
+  "original_file": "2d6e0ee22980.jpg",
+  "dataset": "pLitterStreet - Street Level Plastic Litter Detection Dataset (selected train image)",
+  "license": "CC BY 4.0",
+  "source_page": "https://doi.org/10.5281/zenodo.8288500",
+  "author": "Sriram Reddy Mandhati et al. (2022)",
+  "modifications": "resized to max 1024 px, re-encoded JPEG, metadata stripped"
+ },
+ {
+  "file": "garbage_04.jpg",
+  "category": "garbage",
+  "original_file": "5d734d675931.jpg",
+  "dataset": "pLitterStreet - Street Level Plastic Litter Detection Dataset (selected train image)",
+  "license": "CC BY 4.0",
+  "source_page": "https://doi.org/10.5281/zenodo.8288500",
+  "author": "Sriram Reddy Mandhati et al. (2022)",
+  "modifications": "resized to max 1024 px, re-encoded JPEG, metadata stripped"
+ },
+ {
+  "file": "garbage_05.jpg",
+  "category": "garbage",
+  "original_file": "22e9f5f4d00d.jpg",
+  "dataset": "pLitterStreet - Street Level Plastic Litter Detection Dataset (selected train image)",
+  "license": "CC BY 4.0",
+  "source_page": "https://doi.org/10.5281/zenodo.8288500",
+  "author": "Sriram Reddy Mandhati et al. (2022)",
+  "modifications": "resized to max 1024 px, re-encoded JPEG, metadata stripped"
+ },
+ {
+  "file": "garbage_06.jpg",
+  "category": "garbage",
+  "original_file": "0154ce65af5f.jpg",
+  "dataset": "pLitterStreet - Street Level Plastic Litter Detection Dataset (selected train image)",
+  "license": "CC BY 4.0",
+  "source_page": "https://doi.org/10.5281/zenodo.8288500",
+  "author": "Sriram Reddy Mandhati et al. (2022)",
+  "modifications": "resized to max 1024 px, re-encoded JPEG, metadata stripped"
+ },
+ {
+  "file": "garbage_07.jpg",
+  "category": "garbage",
+  "original_file": "94ddd89be49d.jpg",
+  "dataset": "pLitterStreet - Street Level Plastic Litter Detection Dataset (selected train image)",
+  "license": "CC BY 4.0",
+  "source_page": "https://doi.org/10.5281/zenodo.8288500",
+  "author": "Sriram Reddy Mandhati et al. (2022)",
+  "modifications": "resized to max 1024 px, re-encoded JPEG, metadata stripped"
+ },
+ {
+  "file": "garbage_08.jpg",
+  "category": "garbage",
+  "original_file": "6979648b61c8.jpg",
+  "dataset": "pLitterStreet - Street Level Plastic Litter Detection Dataset (selected train image)",
+  "license": "CC BY 4.0",
+  "source_page": "https://doi.org/10.5281/zenodo.8288500",
+  "author": "Sriram Reddy Mandhati et al. (2022)",
+  "modifications": "resized to max 1024 px, re-encoded JPEG, metadata stripped"
+ },
+ {
+  "file": "garbage_09.jpg",
+  "category": "garbage",
+  "original_file": "544152b33595.jpg",
+  "dataset": "pLitterStreet - Street Level Plastic Litter Detection Dataset (selected train image)",
+  "license": "CC BY 4.0",
+  "source_page": "https://doi.org/10.5281/zenodo.8288500",
+  "author": "Sriram Reddy Mandhati et al. (2022)",
+  "modifications": "resized to max 1024 px, re-encoded JPEG, metadata stripped"
+ },
+ {
+  "file": "garbage_10.jpg",
+  "category": "garbage",
+  "original_file": "bb5be5cba82f.jpg",
+  "dataset": "pLitterStreet - Street Level Plastic Litter Detection Dataset (selected train image)",
+  "license": "CC BY 4.0",
+  "source_page": "https://doi.org/10.5281/zenodo.8288500",
+  "author": "Sriram Reddy Mandhati et al. (2022)",
+  "modifications": "resized to max 1024 px, re-encoded JPEG, metadata stripped"
+ },
+ {
+  "file": "waterlogging_01.jpg",
+  "category": "waterlogging",
+  "original_file": "File:Bombay flooded street.jpg",
+  "dataset": "Wikimedia Commons",
+  "license": "CC BY 2.0",
+  "license_url": "https://creativecommons.org/licenses/by/2.0",
+  "source_page": "https://commons.wikimedia.org/wiki/File:Bombay_flooded_street.jpg",
+  "author": "see source page",
+  "modifications": "960 px Commons thumbnail, resized/re-encoded JPEG, metadata stripped"
+ },
+ {
+  "file": "waterlogging_02.jpg",
+  "category": "waterlogging",
+  "original_file": "File:Bombay flooded street2.jpg",
+  "dataset": "Wikimedia Commons",
+  "license": "CC BY 2.0",
+  "license_url": "https://creativecommons.org/licenses/by/2.0",
+  "source_page": "https://commons.wikimedia.org/wiki/File:Bombay_flooded_street2.jpg",
+  "author": "see source page",
+  "modifications": "960 px Commons thumbnail, resized/re-encoded JPEG, metadata stripped"
+ },
+ {
+  "file": "waterlogging_03.jpg",
+  "category": "waterlogging",
+  "original_file": "File:India - Chennai - Monsoon - 06 (3059058000).jpg",
+  "dataset": "Wikimedia Commons",
+  "license": "CC BY 2.0",
+  "license_url": "https://creativecommons.org/licenses/by/2.0",
+  "source_page": "https://commons.wikimedia.org/wiki/File:India_-_Chennai_-_Monsoon_-_06_(3059058000).jpg",
+  "author": "McKay Savage from London, UK",
+  "modifications": "960 px Commons thumbnail, resized/re-encoded JPEG, metadata stripped"
+ },
+ {
+  "file": "drainage_01.jpg",
+  "category": "drainage",
+  "original_file": "File:Dirty estero (drain) in Manila, Philippines (3486251054).jpg",
+  "dataset": "Wikimedia Commons",
+  "license": "CC BY 2.0",
+  "license_url": "https://creativecommons.org/licenses/by/2.0",
+  "source_page": "https://commons.wikimedia.org/wiki/File:Dirty_estero_(drain)_in_Manila,_Philippines_(3486251054).jpg",
+  "author": "SuSanA Secretariat",
+  "modifications": "960 px Commons thumbnail, resized/re-encoded JPEG, metadata stripped"
+ },
+ {
+  "file": "drainage_02.jpg",
+  "category": "drainage",
+  "original_file": "File:Drain yet to build (1).jpg",
+  "dataset": "Wikimedia Commons",
+  "license": "CC BY-SA 4.0",
+  "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+  "source_page": "https://commons.wikimedia.org/wiki/File:Drain_yet_to_build_(1).jpg",
+  "author": "KEmel49",
+  "modifications": "960 px Commons thumbnail, resized/re-encoded JPEG, metadata stripped"
+ },
+ {
+  "file": "streetlight_01.jpg",
+  "category": "streetlight",
+  "original_file": "File:Street Lights.jpg",
+  "dataset": "Wikimedia Commons",
+  "license": "CC BY-SA 4.0",
+  "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+  "source_page": "https://commons.wikimedia.org/wiki/File:Street_Lights.jpg",
+  "author": "Jithes",
+  "modifications": "960 px Commons thumbnail, resized/re-encoded JPEG, metadata stripped"
+ },
+ {
+  "file": "streetlight_02.jpg",
+  "category": "streetlight",
+  "original_file": "File:Road at night 3.jpg",
+  "dataset": "Wikimedia Commons",
+  "license": "CC BY-SA 4.0",
+  "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+  "source_page": "https://commons.wikimedia.org/wiki/File:Road_at_night_3.jpg",
+  "author": "Harpreet 712",
+  "modifications": "960 px Commons thumbnail, resized/re-encoded JPEG, metadata stripped"
+ },
+ {
+  "file": "leakage_01.jpg",
+  "category": "leakage",
+  "original_file": "File:2024-12-25 Leaking pipe in Lisi Park.jpg",
+  "dataset": "Wikimedia Commons",
+  "license": "CC BY-SA 4.0",
+  "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+  "source_page": "https://commons.wikimedia.org/wiki/File:2024-12-25_Leaking_pipe_in_Lisi_Park.jpg",
+  "author": "Yuri Samoylov",
+  "modifications": "960 px Commons thumbnail, resized/re-encoded JPEG, metadata stripped"
+ },
+ {
+  "file": "leakage_02.jpg",
+  "category": "leakage",
+  "original_file": "File:Burst water main (geograph 2646387).jpg",
+  "dataset": "Wikimedia Commons",
+  "license": "CC BY-SA 2.0",
+  "license_url": "https://creativecommons.org/licenses/by-sa/2.0",
+  "source_page": "https://commons.wikimedia.org/wiki/File:Burst_water_main_(geograph_2646387).jpg",
+  "author": "Richard Webb",
+  "modifications": "960 px Commons thumbnail, resized/re-encoded JPEG, metadata stripped"
+ },
+ {
+  "file": "leakage_03.jpg",
+  "category": "leakage",
+  "original_file": "File:Burst Water Main - geograph.org.uk - 1141357.jpg",
+  "dataset": "Wikimedia Commons",
+  "license": "CC BY-SA 2.0",
+  "license_url": "https://creativecommons.org/licenses/by-sa/2.0",
+  "source_page": "https://commons.wikimedia.org/wiki/File:Burst_Water_Main_-_geograph.org.uk_-_1141357.jpg",
+  "author": "Gerald England",
+  "modifications": "960 px Commons thumbnail, resized/re-encoded JPEG, metadata stripped"
+ },
+ {
+  "file": "leakage_04.jpg",
+  "category": "leakage",
+  "original_file": "File:Burst water main - Collier Street - geograph.org.uk - 1696845.jpg",
+  "dataset": "Wikimedia Commons",
+  "license": "CC BY-SA 2.0",
+  "license_url": "https://creativecommons.org/licenses/by-sa/2.0",
+  "source_page": "https://commons.wikimedia.org/wiki/File:Burst_water_main_-_Collier_Street_-_geograph.org.uk_-_1696845.jpg",
+  "author": "Stephen McKay",
+  "modifications": "960 px Commons thumbnail, resized/re-encoded JPEG, metadata stripped"
+ }
+]

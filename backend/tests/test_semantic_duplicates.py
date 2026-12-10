@@ -164,3 +164,40 @@ def test_model_status_requires_enabled_and_loaded_local_weights(monkeypatch, tmp
     assert unavailable["available"] is False
     assert unavailable["status"] == "unavailable"
     assert "not found" in unavailable["error"]
+
+
+def test_close_same_category_with_moderate_semantic_score_links(monkeypatch):
+    existing = issue("Deep pothole at the junction near the bus stop")
+    monkeypatch.setattr(SemanticDuplicateService, "similarities", lambda *_: [0.84])
+    # ~11 m away, same category, semantic below the main threshold.
+    assert CivicIssueService.find_matching_issue(
+        FakeDB([existing]), 18.5205, 73.8567, "Pothole/Road Damage",
+        "The pothole is getting deeper after rain",
+    ) is existing
+
+
+def test_moderate_semantic_score_beyond_30m_does_not_link(monkeypatch):
+    existing = issue("Deep pothole at the junction near the bus stop")
+    monkeypatch.setattr(SemanticDuplicateService, "similarities", lambda *_: [0.84])
+    # ~55 m away: proximity floor does not apply and 0.84 < 0.86.
+    assert CivicIssueService.find_matching_issue(
+        FakeDB([existing]), 18.5209, 73.8567, "Pothole/Road Damage",
+        "The road is getting worse after rain",
+    ) is None
+
+
+def test_explanation_lists_evidence(monkeypatch):
+    existing = issue("Deep pothole at the junction near the bus stop")
+    monkeypatch.setattr(SemanticDuplicateService, "similarities", lambda *_: [0.93])
+    result = CivicIssueService.evaluate_duplicates(
+        FakeDB([existing]), 18.5205, 73.8567, "Pothole/Road Damage", "Pothole near the bus stop junction",
+    )
+    assert result["match"] is existing
+    assert result["method"] == "semantic+rules"
+    assert any("semantic similarity 0.93" in reason for reason in result["best"]["reasons"])
+    assert result["best"]["distance_m"] < 30
+
+
+def test_empty_issue_category_never_matches():
+    assert not CivicIssueService.categories_compatible("Garbage", "", None)
+    assert CivicIssueService.categories_compatible("Pothole", "Pothole/Road Damage", None)

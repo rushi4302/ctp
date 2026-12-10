@@ -25,6 +25,18 @@ engine = create_engine(
 TestingSessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 
 
+@pytest.fixture(autouse=True)
+def isolate_from_local_demo_settings(monkeypatch):
+    """Tests must not depend on a developer's local demo/AI .env options."""
+    from app.core.config import settings
+
+    monkeypatch.setattr(settings, "public_stats_include_demo_data", False)
+    monkeypatch.setattr(settings, "semantic_duplicate_enabled", False)
+    monkeypatch.setattr(settings, "yolo_model_path", "")
+    monkeypatch.setattr(settings, "ai_preload_models", False)
+    yield
+
+
 @pytest.fixture(scope="session", autouse=True)
 def setup_test_db():
     Base.metadata.create_all(bind=engine)

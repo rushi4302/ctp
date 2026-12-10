@@ -1,555 +1,724 @@
-"""Audit or replace only explicitly marked synthetic demo data in civic_db_test.
+"""Seed (or audit) the fictional demonstration dataset in civic_db_test (v3).
 
-Run without arguments to print a read-only audit. Pass ``--apply`` to replace
-the existing ``[SYNTHETIC DEMO ...]`` records with this 36-complaint dataset.
+Usage (from ``backend/``)::
+
+    python scripts/seed_demo_data.py            # read-only audit, changes nothing
+    python scripts/seed_demo_data.py --apply    # replace demo records only
+    python scripts/seed_demo_data.py --apply --run-ai   # also store real model output
+
+Safety rules
+------------
+* Connects only to ``civic_db_test`` (refuses anything else).
+* Deletes and re-creates ONLY rows flagged ``is_demo_data`` or carrying the
+  legacy ``[SYNTHETIC DEMO`` title marker, plus the upload files those rows
+  referenced. Real reports, issues, users and files are never touched.
+* Idempotent: running ``--apply`` again replaces the demo rows instead of
+  duplicating them. Demo accounts are reused (their password is reset).
+
+Every person, complaint, remark and timeline here is fictional. Photographs
+come from openly licensed datasets (see ``demo_assets/PROVENANCE.md``) or are
+generated illustrations; none shows the incident it is attached to.
 """
 
 from __future__ import annotations
 
 import argparse
-from collections import Counter
-from dataclasses import dataclass
-from datetime import datetime, timedelta, timezone
-from io import BytesIO
-from pathlib import Path
+import hashlib
+import json
+import math
+import os
 import sys
-import uuid
-
-from PIL import Image, ImageDraw, ImageFont
-from sqlalchemy.engine import make_url
-from sqlalchemy.orm import Session
+from collections import Counter, defaultdict
+from dataclasses import dataclass, field
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+from types import SimpleNamespace
+from typing import Optional
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from app.core.config import settings
-from app.core.constants import CivicIssueStatus, ReportSeverity, ReportStatus
-from app.core.roles import UserRole
-from app.core.security import hash_password
-from app.database.session import SessionLocal
-from app.models import CivicIssue, CivicIssueStatusLog, Report, ReportMedia, ReportStatusLog, User
-from app.services.ward_service import WardService
+from sqlalchemy import text  # noqa: E402
+from sqlalchemy.orm import Session  # noqa: E402
 
-
-DEMO_PREFIX = "[SYNTHETIC DEMO "
-DEMO_PHOTO_PREFIX = "synthetic-demo-"
-NEW_FILES_ON_DISK: set[str] = set()
-
-# Approximate locality centers used only to position clearly synthetic points
-# on the demo map. They are not surveyed complaint locations or ward data.
-LOCALITIES = {
-    "Wagholi": (18.5800, 73.9800, ["Kesnand Road", "Wagholi Bazaar", "Nagar Road", "Awhalwadi Road", "Bakori Road"]),
-    "Viman Nagar": (18.5679, 73.9143, ["Clover Park", "Datta Mandir Road", "Central Avenue", "Sakore Nagar", "Symbiosis Road"]),
-    "Kharadi": (18.5515, 73.9348, ["Thite Nagar", "Chandan Nagar Road", "Rakshak Nagar", "EON access road", "Mundhwa-Kharadi Road"]),
-    "Lohegaon": (18.6004, 73.9167, ["Porwal Road", "Airport Road", "Sant Nagar", "Dhanori-Lohegaon Road", "Kalwad Road"]),
-    "Dhanori": (18.5971, 73.8870, ["Kalas Road", "Lohgaon Road", "Tingre Nagar edge", "Dhanori Jakat Naka", "New Airport Road"]),
-}
-
-# Each category has distinct issue descriptions and matching visual motifs.
-SCENARIOS = {
-    "Pothole/Road Damage": [
-        ("Broken asphalt at a bus stop", "A broad asphalt depression has loose edges where buses pull in, forcing two-wheelers to swerve."),
-        ("Ravelling beside a road junction", "A patch of road surface has broken into loose aggregate near the turn and is worsening after rain."),
-        ("Sunken section across a lane", "A long sunken strip crosses the lane and causes a sharp bump for cycles and scooters."),
-        ("Open-edged pothole near a crossing", "A deep pothole sits before the pedestrian crossing and is difficult to see after dusk."),
-        ("Cracked pavement beside a drain", "The road edge has cracked and dropped beside a drain cover, leaving an uneven wheel path."),
-        ("Damaged surface at a service road", "Several connected surface failures have made the service road rough and narrowed the safe route."),
-    ],
-    "Garbage": [
-        ("Overflowing community bin", "The shared bin is full and mixed waste has spilled onto the footpath, blocking part of the walking route."),
-        ("Uncollected waste at a corner", "Loose household waste and cardboard have accumulated at the street corner since the last collection."),
-        ("Plastic litter beside a bus shelter", "Plastic packaging and disposable cups are scattered along the shelter edge and nearby pavement."),
-        ("Debris around a collection point", "A pile of bagged waste and dry debris remains around the collection point and attracts stray animals."),
-        ("Market-side waste accumulation", "Vegetable trimmings and packaging are piled beside the market lane and need routine collection."),
-    ],
-    "Water Leakage": [
-        ("Water escaping from a roadside pipe", "A visible stream is escaping from a roadside pipe joint and forming a persistent puddle."),
-        ("Leaking public tap connection", "Water continues to drip from the public tap connection after use and has softened the soil around it."),
-        ("Wet patch over a buried supply line", "A recurring wet patch and small surface flow suggest a leak along the buried supply line."),
-        ("Leaking valve chamber", "Water is seeping from the valve chamber cover and running across the edge of the road."),
-        ("Supply pipe seepage near a footpath", "A narrow jet at the pipe connection keeps the footpath wet and slippery throughout the day."),
-    ],
-    "Streetlight Issue": [
-        ("Streetlight not illuminating the lane", "The lamp head is dark after sunset, leaving the pedestrian lane poorly lit."),
-        ("Flickering light near a junction", "The streetlight flickers repeatedly and does not provide steady illumination at the junction."),
-        ("Damaged light fitting", "The light fitting appears damaged and the pole is not illuminating the pavement below."),
-        ("Dark stretch beside a walkway", "Several steps of the walkway remain dark because the nearest streetlight is out."),
-        ("Loose lamp head on a pole", "The lamp head is tilted and appears insecure; the light is also not working at night."),
-    ],
-    "Drainage Problem": [
-        ("Blocked roadside drain", "Silt and refuse cover the drain opening, preventing runoff from entering the channel."),
-        ("Sewage overflowing at a manhole", "Dark wastewater is escaping around the manhole rim and flowing toward the roadside."),
-        ("Standing water above a clogged grate", "Water remains pooled over the grate after light rain, indicating a likely blockage."),
-        ("Broken drain cover beside pavement", "The drain cover is displaced and leaves an exposed opening next to the walking path."),
-        ("Drain channel carrying wastewater", "Wastewater is visible in the open channel and the flow is backing up near the outlet."),
-    ],
-    "Traffic Issue": [
-        ("Damaged traffic signal housing", "The signal housing at the junction is visibly damaged and its indication is difficult to read."),
-        ("Faded lane markings at a turn", "Lane markings have worn away at the turn, making vehicle paths unclear during busy periods."),
-        ("Obstructed pedestrian crossing", "A temporary obstruction occupies the crossing approach and narrows the accessible route."),
-        ("Missing sign at a road split", "The direction sign is missing at the road split, making the approach confusing to visitors."),
-        ("Unsafe traffic island edge", "The traffic island edge is broken and loose pieces extend into the vehicle path."),
-    ],
-    "Other": [
-        ("Damaged public bench", "A public seating bench has a broken slat and sharp exposed edges that make it unusable."),
-        ("Broken bus shelter panel", "A shelter panel is cracked and partly detached beside the passenger waiting area."),
-        ("Damaged pavement ramp", "The edge of the public access ramp is broken and creates a trip hazard for wheelchair users."),
-        ("Loose public signpost base", "The signpost base is loose and leaning over the public path, requiring a safety inspection."),
-        ("Broken park boundary railing", "A section of the public park railing is bent outward and leaves an exposed gap."),
-    ],
-}
-
-STATUS_VALUES = (
-    [CivicIssueStatus.PENDING.value] * 9
-    + [CivicIssueStatus.ASSIGNED.value] * 7
-    + [CivicIssueStatus.IN_PROGRESS.value] * 8
-    + [CivicIssueStatus.RESOLVED.value] * 8
-    + [CivicIssueStatus.CLOSED.value] * 4
+from app.core.config import settings  # noqa: E402
+from app.core.constants import CivicIssueStatus, ReportStatus  # noqa: E402
+from app.core.roles import UserRole  # noqa: E402
+from app.core.security import hash_password  # noqa: E402
+from app.database.session import SessionLocal  # noqa: E402
+from app.models import (  # noqa: E402
+    CivicIssue,
+    CivicIssueStatusLog,
+    Comment,
+    Report,
+    ReportMedia,
+    ReportStatusLog,
+    Upvote,
+    User,
 )
-SEVERITIES = [
-    ReportSeverity.LOW.value,
-    ReportSeverity.MEDIUM.value,
-    ReportSeverity.MEDIUM.value,
-    ReportSeverity.HIGH.value,
-    ReportSeverity.CRITICAL.value,
-    ReportSeverity.MEDIUM.value,
-]
+from app.services.civic_issue_service import CivicIssueService  # noqa: E402
+from scripts.legacy_demo_illustrations import render_demo_image  # noqa: E402
+
+ASSET_DIR = Path(__file__).resolve().parents[1] / "demo_assets" / "photos"
+FILE_PREFIX = "demo-"
+DEMO_DOMAIN = settings.demo_account_email_domain
+DEFAULT_PASSWORD = "CivicDemo@2026"  # development-only; override with DEMO_ACCOUNT_PASSWORD
+
+# Approximate public locality centres in Pune (OpenStreetMap). Points are offset
+# a few metres from these so markers do not overlap; they are not addresses.
+LOCALITIES = {
+    "Wagholi": (18.5808, 73.9787),
+    "Kharadi": (18.5519, 73.9446),
+    "Viman Nagar": (18.5679, 73.9143),
+    "Lohegaon": (18.5990, 73.9230),
+    "Dhanori": (18.5925, 73.8960),
+    "Kothrud": (18.5074, 73.8077),
+}
+
 DEPARTMENTS = {
-    "Pothole/Road Damage": "Roads (synthetic assignment)",
-    "Garbage": "Solid Waste (synthetic assignment)",
-    "Water Leakage": "Water Supply (synthetic assignment)",
-    "Streetlight Issue": "Street Lighting (synthetic assignment)",
-    "Drainage Problem": "Drainage (synthetic assignment)",
-    "Traffic Issue": "Traffic (synthetic assignment)",
-    "Other": "Public Works (synthetic assignment)",
+    "Pothole/Road Damage": "Road Maintenance",
+    "Garbage": "Solid Waste Management",
+    "Flooding / Waterlogging": "Storm Water Drainage",
+    "Drainage Problem": "Storm Water Drainage",
+    "Streetlight Issue": "Electrical (Street Lighting)",
+    "Water Leakage": "Water Supply",
+    "Traffic Issue": "Traffic Engineering",
+    "Other": "Public Works",
 }
-REPORT_STATUS_FOR_ISSUE = {
-    CivicIssueStatus.PENDING.value: ReportStatus.SUBMITTED.value,
-    CivicIssueStatus.ASSIGNED.value: ReportStatus.VERIFIED.value,
-    CivicIssueStatus.IN_PROGRESS.value: ReportStatus.IN_PROGRESS.value,
-    CivicIssueStatus.RESOLVED.value: ReportStatus.RESOLVED.value,
-    CivicIssueStatus.CLOSED.value: ReportStatus.RESOLVED.value,
+
+PHOTO_POOL = {
+    "Pothole/Road Damage": "pothole",
+    "Garbage": "garbage",
+    "Flooding / Waterlogging": "waterlogging",
+    "Drainage Problem": "drainage",
+    "Streetlight Issue": "streetlight",
+    "Water Leakage": "leakage",
 }
-HISTORY = [
-    (CivicIssueStatus.PENDING.value, ReportStatus.SUBMITTED.value, 0),
-    (CivicIssueStatus.ASSIGNED.value, ReportStatus.VERIFIED.value, 1),
-    (CivicIssueStatus.IN_PROGRESS.value, ReportStatus.IN_PROGRESS.value, 3),
-    (CivicIssueStatus.RESOLVED.value, ReportStatus.RESOLVED.value, 6),
-    (CivicIssueStatus.CLOSED.value, ReportStatus.RESOLVED.value, 8),
+
+CITIZENS = [
+    ("citizen", "Aarav Joshi (Demo Citizen)"),
+    ("citizen2", "Meera Kulkarni (Demo Citizen)"),
+    ("citizen3", "Rohan Patil (Demo Citizen)"),
+    ("citizen4", "Sneha Deshpande (Demo Citizen)"),
+    ("citizen5", "Kabir Shaikh (Demo Citizen)"),
+    ("citizen6", "Ananya Pawar (Demo Citizen)"),
+    ("citizen7", "Vikram Jadhav (Demo Citizen)"),
+    ("citizen8", "Fatima Inamdar (Demo Citizen)"),
+]
+STAFF = [
+    ("officer", "Demo Municipal Officer", UserRole.MUNICIPALITY),
+    ("admin", "Demo Administrator", UserRole.ADMIN),
 ]
 
 
-@dataclass(frozen=True)
-class DemoCase:
-    index: int
-    category: str
+@dataclass
+class R:
+    """One citizen report. ``dn``/``de`` are metres north/east of the issue anchor."""
+
+    citizen: int
     title: str
     description: str
+    hours_after: float = 0.0
+    dn: float = 0.0
+    de: float = 0.0
+    severity: Optional[str] = None
+    same_photo_as_first: bool = False
+
+
+@dataclass
+class I:
+    """One expected unique civic issue (a group of reports about one problem)."""
+
+    key: str
     locality: str
     landmark: str
-    latitude: float
-    longitude: float
+    north: float  # metres from locality centre
+    east: float
+    category: str
     severity: str
     status: str
-    age_days: int
+    days_ago: float
+    reports: list
+    remarks: dict = field(default_factory=dict)
+    note: str = ""
 
 
-def build_cases(now: datetime | None = None) -> list[DemoCase]:
-    """Build deterministic, distinct synthetic complaint content and distribution."""
-    now = now or datetime.now(timezone.utc)
-    category_names = list(SCENARIOS)
-    category_sequence = (category_names * 6)[:36]
-    category_seen: Counter[str] = Counter()
-    cases = []
-    for index, category in enumerate(category_sequence):
-        scenario_index = category_seen[category]
-        category_seen[category] += 1
-        issue_name, detail = SCENARIOS[category][scenario_index]
-        locality = list(LOCALITIES)[index % len(LOCALITIES)]
-        center_lat, center_lon, landmarks = LOCALITIES[locality]
-        landmark = landmarks[(index // len(LOCALITIES) + scenario_index) % len(landmarks)]
-        # Small repeatable offsets prevent marker overlap; they remain demo-only.
-        offset = ((index % 3) - 1) * 0.00035
-        status = STATUS_VALUES[index]
-        marker = f"{DEMO_PREFIX}DATASET V2 {index + 1:03d}]"
-        title = f"{marker} {issue_name} near {landmark}, {locality}"
-        description = (
-            f"{detail} Location: near {landmark}, {locality}, Pune. "
-            "Synthetic demonstration record with approximate locality-center coordinates; "
-            "not a citizen submission or verified municipal record."
-        )
-        cases.append(DemoCase(
-            index=index,
-            category=category,
-            title=title,
-            description=description,
-            locality=locality,
-            landmark=landmark,
-            latitude=round(center_lat + offset, 6),
-            longitude=round(center_lon - offset, 6),
-            severity=SEVERITIES[index % len(SEVERITIES)],
-            status=status,
-            age_days=10 + ((index * 11) % 50),
-        ))
-    return cases
-
-
-def _font(size: int) -> ImageFont.ImageFont:
-    candidates = (
-        "/System/Library/Fonts/Supplemental/Arial.ttf",
-        "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
-        "/usr/share/fonts/truetype/liberation2/LiberationSans-Regular.ttf",
+def _issues() -> list[I]:
+    P, G, W, D, S, L, T, O = (
+        "Pothole/Road Damage", "Garbage", "Flooding / Waterlogging", "Drainage Problem",
+        "Streetlight Issue", "Water Leakage", "Traffic Issue", "Other",
     )
-    for candidate in candidates:
-        try:
-            return ImageFont.truetype(candidate, size)
-        except OSError:
-            continue
-    return ImageFont.load_default()
+    return [
+        # ---------------- Wagholi (8 issues) ----------------
+        I("W1", "Wagholi", "Kesnand Road junction", 120, -60, P, "HIGH", "IN_PROGRESS", 18, [
+            R(0, "Deep pothole at Kesnand Road junction",
+              "Deep pothole at the Kesnand Road junction near the bus stop. Two-wheelers are swerving into traffic to avoid it."),
+            R(2, "Big pothole near Kesnand Road bus stop",
+              "There is a big pothole near the Kesnand Road bus stop, water collects in it and bikes are slipping.", 20, 8, 5, "CRITICAL"),
+            R(4, "Kesnand Road pothole getting worse",
+              "The pothole at Kesnand Road junction is getting deeper after rain; an auto rickshaw got stuck yesterday.", 52, -6, 9),
+            R(6, "Road pe bada gaddha, Kesnand Road",
+              "Kesnand Road bus stop ke paas bada pothole hai, raat ko dikhta nahi. Please repair jaldi.", 75, 4, -7),
+        ], {"assign": "Inspection scheduled; patching crew allocated for Kesnand Road.",
+            "progress": "Cold-mix patching started; barricade placed for safety."}),
+        I("W2", "Wagholi", "Kesnand Road junction (opposite side)", 150, -40, G, "MEDIUM", "PENDING", 3, [
+            R(1, "Garbage dumped beside Kesnand Road footpath",
+              "Household garbage bags have been dumped on the footpath opposite the junction. Stray dogs are spreading the waste."),
+        ], note="Control: 35-40 m from pothole W1 but a different category, so it must stay separate."),
+        I("W3", "Wagholi", "Bakori Road", -300, 400, W, "HIGH", "RESOLVED", 41, [
+            R(3, "Waterlogging on Bakori Road after rain",
+              "Knee-deep waterlogging on Bakori Road after every heavy rain; school vans cannot pass."),
+            R(5, "Bakori Road flooded again",
+              "Bakori Road is flooded and waterlogging stays for hours, the road is not visible.", 30, 10, -12),
+        ], {"assign": "Referred to storm water drainage team.",
+            "progress": "Silt removed from the roadside chamber; temporary pump deployed.",
+            "resolve": "Chamber desilted and a new inlet grating installed; no ponding after the last rain."}),
+        I("W4", "Wagholi", "Wagholi market lane", 40, 250, L, "MEDIUM", "ASSIGNED", 9, [
+            R(7, "Water pipeline leaking in market lane",
+              "Drinking water pipeline is leaking near the market lane; clean water is flowing on the road all day."),
+        ], {"assign": "Water supply valve team informed."}),
+        I("W5", "Wagholi", "Ubale Nagar", 500, -350, S, "MEDIUM", "CLOSED", 55, [
+            R(2, "Streetlight not working in Ubale Nagar lane",
+              "Streetlight in the Ubale Nagar internal lane has not worked for two weeks; the lane is completely dark."),
+        ], {"assign": "Complaint forwarded to street lighting maintenance.",
+            "progress": "Faulty choke identified.",
+            "resolve": "Lamp fitting replaced with LED unit.",
+            "close": "Citizen confirmed the lane is lit. Closed after 7-day verification."}),
+        I("W6", "Wagholi", "Nagar Road service lane", -150, -500, P, "MEDIUM", "RESOLVED", 33, [
+            R(5, "Damaged road surface on Nagar Road service lane",
+              "The service lane surface has broken up with loose gravel and small potholes over a 20 metre stretch."),
+        ], {"assign": "Added to resurfacing list.",
+            "progress": "Surface patching in progress.",
+            "resolve": "Patch work completed and compacted."}),
+        I("W7", "Wagholi", "Awhalwadi Road", 650, 150, D, "HIGH", "PENDING", 12, [
+            R(1, "Open drain overflowing on Awhalwadi Road",
+              "Roadside drain is blocked with plastic and overflowing onto Awhalwadi Road; strong smell near houses."),
+        ]),
+        I("W8", "Wagholi", "Wagholi bus depot road", -420, 90, G, "LOW", "IN_PROGRESS", 7, [
+            R(3, "Uncollected waste near bus depot road",
+              "Waste collection point near the bus depot road was not cleared this week; plastic is blowing onto the road."),
+        ], {"assign": "Ward sanitation supervisor informed.", "progress": "Additional pickup scheduled."}),
+        # ---------------- Kharadi (7 issues) ----------------
+        I("K1", "Kharadi", "Thite Nagar main road", 80, 60, G, "HIGH", "ASSIGNED", 6, [
+            R(4, "Garbage heap at Thite Nagar corner",
+              "Large garbage heap at the Thite Nagar corner, not collected for five days. Bad smell and flies."),
+            R(6, "Waste pile not lifted, Thite Nagar",
+              "Mixed waste pile at the Thite Nagar corner is growing; garbage has not been collected since last week.", 18, 6, -4),
+            R(0, "Garbage heap still at Thite Nagar corner",
+              "Forwarding the same photo: the garbage heap at Thite Nagar corner is still there.", 40, -3, 3, None, True),
+        ], {"assign": "Assigned to solid waste team for clearance and fine on dumping."}),
+        I("K2", "Kharadi", "Kharadi Bypass Road", -200, 300, P, "CRITICAL", "PENDING", 2, [
+            R(7, "Kharadi bypass par bada gaddha",
+              "Kharadi bypass road par bada pothole hai, car ka tyre phat gaya. Bahut khatarnak hai."),
+            R(3, "Dangerous pothole on Kharadi Bypass",
+              "Dangerous pothole on the Kharadi Bypass road; a car tyre burst here this morning.", 9, 7, 6),
+        ]),
+        I("K3", "Kharadi", "EON IT Park road", 300, -150, S, "MEDIUM", "IN_PROGRESS", 15, [
+            R(1, "Streetlights off on EON IT Park road",
+              "Three streetlights are off on the EON IT Park road stretch; women employees walking late feel unsafe."),
+        ], {"assign": "Electrical maintenance scheduled.", "progress": "Cable fault being traced."}),
+        I("K4", "Kharadi", "EON IT Park road (north end)", 420, -150, S, "LOW", "PENDING", 4, [
+            R(2, "Flickering streetlight at north end of EON road",
+              "One streetlight is flickering continuously at the north end of the road."),
+        ], note="Control: same category as K3 but ~120 m away, so it must stay separate."),
+        I("K5", "Kharadi", "Chandan Nagar road", -380, -260, D, "MEDIUM", "RESOLVED", 28, [
+            R(5, "Blocked storm drain near Chandan Nagar road",
+              "Storm water drain grating is choked with silt and plastic; road floods after light rain."),
+        ], {"assign": "Drainage gang assigned.", "progress": "Grating lifted for cleaning.",
+            "resolve": "Drain line cleaned with jetting machine."}),
+        I("K6", "Kharadi", "Kharadi gaothan", 150, 520, T, "MEDIUM", "ASSIGNED", 10, [
+            R(6, "Signal not working at Kharadi gaothan chowk",
+              "Traffic signal at the gaothan chowk is blinking amber all day causing jams at peak hours."),
+        ], {"assign": "Traffic engineering cell informed."}),
+        I("K7", "Kharadi", "Riverside walkway", -550, 100, O, "LOW", "CLOSED", 47, [
+            R(0, "Broken bench on riverside walkway",
+              "A public bench on the riverside walkway is broken with sharp edges exposed."),
+        ], {"assign": "Garden department informed.", "progress": "Replacement bench ordered.",
+            "resolve": "Bench replaced.", "close": "Verified on site. Closed."}),
+        # ---------------- Viman Nagar (7 issues) ----------------
+        I("V1", "Viman Nagar", "Datta Mandir Chowk", 60, 40, W, "HIGH", "RESOLVED", 25, [
+            R(2, "Waterlogging at Datta Mandir Chowk",
+              "Severe waterlogging at Datta Mandir Chowk after rain; vehicles stall in the water."),
+            R(7, "Datta Mandir Chowk flooded",
+              "Datta Mandir Chowk gets flooded, water logging for 3-4 hours, pedestrians cannot cross.", 6, -9, 7),
+            R(4, "Rain water standing at Datta Mandir signal",
+              "Rain water standing near Datta Mandir signal for hours, waterlogging blocks the left turn.", 30, 5, -10),
+        ], {"assign": "Storm water team to inspect inlets.", "progress": "Additional inlet chamber under construction.",
+            "resolve": "New inlet chamber connected to the trunk drain; tested during last rain."}),
+        I("V2", "Viman Nagar", "Symbiosis College road", -250, 200, P, "MEDIUM", "IN_PROGRESS", 14, [
+            R(1, "Deep pothole near bus stop",
+              "Deep pothole near the bus stop; two-wheelers are swerving into traffic to avoid it."),
+        ], {"assign": "Added to patching plan.", "progress": "Patching crew on site."},
+           note="Control: wording close to W1 but about 6 km away, so it must stay separate."),
+        I("V3", "Viman Nagar", "Clover Park lane", 300, -200, G, "LOW", "RESOLVED", 36, [
+            R(3, "Litter along Clover Park lane",
+              "Plastic bottles and packets littered along the Clover Park lane edge."),
+        ], {"assign": "Sweeping staff informed.", "progress": "Cleaning drive planned.",
+            "resolve": "Lane swept and litter removed."}),
+        I("V4", "Viman Nagar", "Phoenix Marketcity rear road", -100, 520, L, "HIGH", "IN_PROGRESS", 8, [
+            R(5, "Main water line leaking on rear road",
+              "Main water line is leaking under the road near the mall rear gate; road surface is sinking."),
+            R(0, "Water leak on mall rear road",
+              "Water leakage from main pipeline on the rear road near the mall, road surface sinking.", 26, 6, 4),
+        ], {"assign": "Water supply emergency team assigned.", "progress": "Excavation started to locate the joint."}),
+        I("V5", "Viman Nagar", "Sakore Nagar", 520, 120, S, "MEDIUM", "ASSIGNED", 5, [
+            R(6, "Streetlight pole damaged in Sakore Nagar",
+              "A streetlight pole is leaning after a vehicle hit it; the lamp is not working."),
+        ], {"assign": "Pole replacement requested."}),
+        I("V6", "Viman Nagar", "Airport Road footpath", -480, -300, O, "MEDIUM", "PENDING", 1, [
+            R(7, "Broken footpath slabs on Airport Road",
+              "Several footpath slabs are broken and tilted; elderly pedestrians are walking on the road."),
+        ]),
+        I("V7", "Viman Nagar", "Viman Nagar internal road", 120, -480, D, "LOW", "CLOSED", 58, [
+            R(4, "Drain cover missing on internal road",
+              "A drain chamber cover is missing on the internal road, creating an open pit."),
+        ], {"assign": "Drainage department informed.", "progress": "New cover ordered.",
+            "resolve": "Cover replaced.", "close": "Verified. Closed."}),
+        # ---------------- Lohegaon (6 issues) ----------------
+        I("L1", "Lohegaon", "Porwal Road", 100, 100, P, "HIGH", "RESOLVED", 45, [
+            R(0, "Pothole on Porwal Road near temple",
+              "A pothole on Porwal Road near the temple is causing two-wheeler accidents."),
+        ], {"assign": "Patch crew assigned.", "progress": "Work started.",
+            "resolve": "Pothole filled with hot mix and rolled."}),
+        I("L2", "Lohegaon", "Porwal Road", 104, 98, P, "HIGH", "PENDING", 6, [
+            R(3, "Porwal Road pothole has reopened",
+              "The pothole on Porwal Road near the temple has opened up again after the rains."),
+        ], note="Recurrence: same spot as L1 after L1 was resolved, so it must be a new issue with a recurrence note."),
+        I("L3", "Lohegaon", "Sant Nagar", -250, 300, S, "MEDIUM", "CLOSED", 50, [
+            R(4, "Dark stretch in Sant Nagar",
+              "Two consecutive streetlights in Sant Nagar are not working; the stretch is dark."),
+            R(1, "Sant Nagar streetlights not working",
+              "Streetlights not working in Sant Nagar for a week, dark stretch near the park.", 22, 5, 5),
+        ], {"assign": "Electrical team assigned.", "progress": "Lamps being replaced.",
+            "resolve": "Both lamps replaced.", "close": "Closed after verification."}),
+        I("L4", "Lohegaon", "Lohegaon-Wagholi road", 400, -250, G, "MEDIUM", "IN_PROGRESS", 11, [
+            R(2, "Construction debris dumped on roadside",
+              "Construction debris and garbage dumped on the roadside, blocking half of the lane."),
+        ], {"assign": "Solid waste team assigned.", "progress": "Debris lifting started."}),
+        I("L5", "Lohegaon", "Kalwad Road", -400, -350, W, "MEDIUM", "ASSIGNED", 13, [
+            R(5, "Water logging on Kalwad Road",
+              "Rain water accumulates on Kalwad Road because there is no outlet; mosquitoes breeding."),
+        ], {"assign": "Storm water drainage team to survey outlet."}),
+        I("L6", "Lohegaon", "Airport Road junction", 150, 520, T, "HIGH", "RESOLVED", 30, [
+            R(6, "Faded zebra crossing at junction",
+              "Zebra crossing and stop line at the junction have faded completely; vehicles do not stop."),
+        ], {"assign": "Road marking work order issued.", "progress": "Marking scheduled.",
+            "resolve": "Thermoplastic markings repainted."}),
+        # ---------------- Dhanori (6 issues) ----------------
+        I("D1", "Dhanori", "Munjaba Vasti road", 80, -80, D, "CRITICAL", "PENDING", 4, [
+            R(7, "Sewage overflowing on Munjaba Vasti road",
+              "Sewage drain is overflowing onto Munjaba Vasti road, dirty water entering houses."),
+            R(5, "Drain overflow Munjaba Vasti",
+              "Drain overflow on Munjaba Vasti road, sewage water on the road since morning.", 5, -6, 8),
+        ]),
+        I("D2", "Dhanori", "Dhanori-Lohegaon road", -150, 200, P, "MEDIUM", "ASSIGNED", 9, [
+            R(2, "Uneven road with potholes",
+              "Series of small potholes along the Dhanori-Lohegaon road near the school gate."),
+        ], {"assign": "Road maintenance to inspect."}),
+        I("D3", "Dhanori", "Dhanori Jakat Naka", 300, 250, G, "MEDIUM", "RESOLVED", 22, [
+            R(0, "Overflowing community bin at Jakat Naka",
+              "The community bin at Jakat Naka is overflowing and waste is spread on the road."),
+        ], {"assign": "Collection vehicle diverted.", "progress": "Bin being cleared.",
+            "resolve": "Bin emptied and area cleaned; pickup frequency increased."}),
+        I("D4", "Dhanori", "Tingre Nagar edge", -350, -200, L, "LOW", "PENDING", 0.5, [
+            R(3, "Small leak at public tap",
+              "Public tap connection is leaking continuously and the area around it is muddy."),
+        ]),
+        I("D5", "Dhanori", "Kalas Road", 450, -300, S, "MEDIUM", "IN_PROGRESS", 16, [
+            R(6, "Streetlight timer fault on Kalas Road",
+              "Streetlights on Kalas Road switch on late at night and switch off early evening."),
+        ], {"assign": "Timer panel inspection.", "progress": "Panel being reprogrammed."}),
+        I("D6", "Dhanori", "Dhanori main road", 0, 450, W, "HIGH", "IN_PROGRESS", 19, [
+            R(1, "Waterlogging under Dhanori main road",
+              "Water logging at the low point of Dhanori main road; buses splash pedestrians."),
+        ], {"assign": "Storm water team assigned.", "progress": "Cross drain being laid."}),
+        # ---------------- Kothrud (3 issues; below the CHI minimum on purpose) ----------------
+        I("KO1", "Kothrud", "Paud Road", 0, 0, P, "MEDIUM", "PENDING", 3, [
+            R(4, "Pothole on Paud Road service lane",
+              "Pothole on the Paud Road service lane near the bus stop."),
+        ]),
+        I("KO2", "Kothrud", "Karve Road", 200, 300, G, "LOW", "ASSIGNED", 8, [
+            R(7, "Garbage near Karve Road bus stop",
+              "Garbage bags left near the Karve Road bus stop."),
+        ], {"assign": "Sanitation team informed."}),
+        I("KO3", "Kothrud", "Mayur Colony", -250, -150, S, "LOW", "RESOLVED", 20, [
+            R(3, "Streetlight out in Mayur Colony",
+              "Streetlight outside the colony gate has stopped working."),
+        ], {"assign": "Electrical team assigned.", "progress": "Lamp replaced.",
+            "resolve": "Lamp replaced and tested."}),
+    ]
 
 
-def render_demo_image(case: DemoCase, *, resolution: bool = False) -> bytes:
-    """Render a distinct category-specific synthetic illustration, never a fake photo."""
-    width, height = 960, 640
-    image = Image.new("RGB", (width, height), (221, 234, 237))
-    draw = ImageDraw.Draw(image)
-    # Sky and simple Pune-like streetscape background.
-    draw.rectangle((0, 0, width, 330), fill=(195, 222, 231))
-    draw.rectangle((0, 300, width, 390), fill=(194, 185, 164))
-    draw.polygon([(0, 390), (960, 390), (960, 640), (0, 640)], fill=(76, 78, 76))
-    for x, color in [(35, (217, 194, 159)), (205, (188, 177, 155)), (710, (207, 191, 164)), (825, (184, 176, 160))]:
-        draw.rectangle((x, 165, x + 115, 390), fill=color)
-        for wy in range(195, 350, 48):
-            draw.rectangle((x + 18, wy, x + 43, wy + 26), fill=(116, 153, 165))
-            draw.rectangle((x + 66, wy, x + 91, wy + 26), fill=(116, 153, 165))
+ISSUES = _issues()
+LIFECYCLE = ["PENDING", "ASSIGNED", "IN_PROGRESS", "RESOLVED", "CLOSED"]
+REPORT_STATUS = {
+    "PENDING": ReportStatus.SUBMITTED.value,
+    "ASSIGNED": ReportStatus.VERIFIED.value,
+    "IN_PROGRESS": ReportStatus.IN_PROGRESS.value,
+    "RESOLVED": ReportStatus.RESOLVED.value,
+    "CLOSED": ReportStatus.RESOLVED.value,
+}
 
-    # Road surface / local issue scene; each category gets a recognizable motif.
-    if resolution:
-        if case.category == "Pothole/Road Damage":
-            draw.ellipse((350, 425, 605, 555), fill=(103, 105, 98))
-            draw.line((380, 466, 575, 466), fill=(211, 202, 171), width=5)
-        elif case.category == "Garbage":
-            draw.rectangle((420, 420, 555, 558), fill=(88, 108, 91))
-            draw.rectangle((406, 410, 568, 433), fill=(63, 78, 66))
-        elif case.category == "Water Leakage":
-            draw.rectangle((385, 410, 548, 445), fill=(110, 116, 116), outline=(52, 58, 58), width=5)
-            draw.ellipse((405, 452, 535, 472), fill=(78, 80, 76))
-        elif case.category == "Streetlight Issue":
-            draw.rectangle((465, 175, 479, 505), fill=(62, 68, 68))
-            draw.line((471, 190, 570, 190, 588, 210), fill=(62, 68, 68), width=13)
-            draw.ellipse((565, 202, 610, 230), fill=(239, 209, 116), outline=(90, 81, 57), width=4)
-        elif case.category == "Drainage Problem":
-            draw.rectangle((330, 450, 650, 542), fill=(71, 78, 72), outline=(159, 151, 132), width=7)
-            for x in range(350, 638, 34):
-                draw.line((x, 460, x, 530), fill=(151, 158, 147), width=8)
-        elif case.category == "Traffic Issue":
-            draw.rectangle((510, 205, 524, 480), fill=(54, 61, 62))
-            draw.rounded_rectangle((460, 165, 575, 275), radius=20, fill=(48, 54, 54), outline=(30, 34, 35), width=5)
-            draw.ellipse((500, 243, 535, 257), fill=(71, 175, 90))
+
+def offset(lat: float, lon: float, north_m: float, east_m: float) -> tuple[float, float]:
+    dlat = north_m / 111_320.0
+    dlon = east_m / (111_320.0 * math.cos(math.radians(lat)))
+    return round(lat + dlat, 6), round(lon + dlon, 6)
+
+
+def issue_anchor(issue: I) -> tuple[float, float]:
+    lat, lon = LOCALITIES[issue.locality]
+    return offset(lat, lon, issue.north, issue.east)
+
+
+def status_events(issue: I, created: datetime, last_report: datetime, now: datetime) -> list[tuple[str, datetime]]:
+    """Ordered (status, time) transitions ending at the issue's final status."""
+    final_index = LIFECYCLE.index(issue.status)
+    if final_index == 0:
+        return []
+    span = max(now - last_report, timedelta(hours=final_index * 2))
+    events = []
+    # First municipal action within ~1.5 days (bounded by the available span);
+    # later steps are spread over the remaining time before "now".
+    first = min(timedelta(hours=10 + 6 * (len(issue.key) + final_index)), span * (1 / (final_index + 1)))
+    for step in range(1, final_index + 1):
+        # Transitions happen after the last linked report and before "now".
+        if step == 1:
+            moment = last_report + first
         else:
-            draw.rectangle((300, 430, 665, 470), fill=(105, 77, 53))
-            draw.rectangle((330, 468, 352, 548), fill=(76, 73, 67))
-            draw.rectangle((605, 468, 628, 548), fill=(76, 73, 67))
-    elif case.category == "Pothole/Road Damage":
-        draw.ellipse((350, 425, 605, 555), fill=(44, 43, 42))
-        draw.ellipse((375, 437, 565, 533), fill=(27, 29, 29))
-        for n in range(7):
-            x = 382 + ((n * 37 + case.index * 13) % 185)
-            y = 450 + ((n * 17 + case.index * 7) % 68)
-            draw.ellipse((x, y, x + 12, y + 7), fill=(147, 140, 124))
-    elif case.category == "Garbage":
-        draw.rectangle((420, 420, 555, 558), fill=(80, 91, 81))
-        draw.rectangle((406, 410, 568, 433), fill=(53, 64, 58))
-        for n in range(11):
-            x = 335 + ((n * 47 + case.index * 19) % 285)
-            y = 442 + ((n * 23 + case.index * 11) % 110)
-            col = [(219, 181, 77), (165, 194, 183), (193, 113, 91), (230, 224, 205)][n % 4]
-            draw.ellipse((x, y, x + 29, y + 21), fill=col, outline=(85, 83, 76))
-    elif case.category == "Water Leakage":
-        draw.rectangle((0, 468, width, 490), fill=(97, 99, 96))
-        draw.rectangle((385, 410, 548, 445), fill=(110, 116, 116), outline=(52, 58, 58), width=5)
-        draw.line((466, 445, 466, 520), fill=(67, 153, 197), width=16)
-        draw.ellipse((340, 507, 595, 570), fill=(82, 159, 190))
-        draw.ellipse((375, 518, 562, 555), fill=(120, 189, 207))
-    elif case.category == "Streetlight Issue":
-        draw.rectangle((465, 175, 479, 505), fill=(62, 68, 68))
-        draw.line((471, 190, 570, 190, 588, 210), fill=(62, 68, 68), width=13)
-        draw.ellipse((565, 202, 610, 230), fill=(62, 69, 71), outline=(36, 43, 45), width=4)
-        draw.polygon([(535, 240), (625, 240), (688, 330), (475, 330)], fill=(42, 48, 49, 55))
-        draw.ellipse((450, 490, 505, 511), fill=(149, 140, 113))
-    elif case.category == "Drainage Problem":
-        draw.rectangle((330, 450, 650, 542), fill=(49, 53, 50), outline=(159, 151, 132), width=7)
-        for x in range(350, 638, 34):
-            draw.line((x, 460, x, 530), fill=(131, 136, 129), width=8)
-        draw.ellipse((250, 510, 710, 610), fill=(82, 120, 105))
-        draw.line((270, 553, 690, 553), fill=(113, 155, 133), width=5)
-    elif case.category == "Traffic Issue":
-        draw.rectangle((510, 205, 524, 480), fill=(54, 61, 62))
-        draw.rounded_rectangle((460, 165, 575, 275), radius=20, fill=(48, 54, 54), outline=(30, 34, 35), width=5)
-        for y, col in [(190, (177, 60, 51)), (220, (211, 165, 66)), (250, (71, 143, 80))]:
-            draw.ellipse((500, y - 7, 535, y + 7), fill=col)
-        draw.line((120, 575, 315, 575), fill=(219, 207, 158), width=8)
-    else:  # Other: damaged public infrastructure.
-        draw.rectangle((300, 430, 665, 470), fill=(105, 77, 53))
-        draw.rectangle((330, 468, 352, 548), fill=(76, 73, 67))
-        draw.rectangle((605, 468, 628, 548), fill=(76, 73, 67))
-        draw.line((422, 430, 440, 470), fill=(229, 224, 205), width=9)
-        draw.line((445, 430, 424, 470), fill=(229, 224, 205), width=5)
-
-    draw.rectangle((0, 0, width, 118), fill=(255, 255, 255))
-    draw.text((32, 22), case.category, fill=(27, 53, 61), font=_font(35))
-    draw.text((34, 72), f"{case.locality}, Pune | Synthetic demonstration illustration", fill=(60, 88, 95), font=_font(20))
-    draw.text((34, 98), case.title.split("] ", 1)[-1], fill=(60, 88, 95), font=_font(16))
-    if resolution:
-        draw.rounded_rectangle((650, 30, 925, 64), radius=12, fill=(42, 123, 102))
-        draw.text((666, 38), "CONCEPTUAL AFTER VIEW", fill="white", font=_font(17))
-    draw.rectangle((0, height - 54, width, height), fill=(33, 45, 48))
-    draw.text((30, height - 42), "SYNTHETIC DATA - NOT A CITIZEN PHOTO OR MUNICIPAL WORK EVIDENCE", fill="white", font=_font(18))
-    output = BytesIO()
-    image.save(output, format="JPEG", quality=88, optimize=True)
-    return output.getvalue()
+            moment = last_report + first + (span - first) * ((step - 1) / final_index)
+        if moment <= created:
+            moment = created + timedelta(hours=step)
+        events.append((LIFECYCLE[step], moment))
+    return events
 
 
-def audit_database(db: Session) -> dict:
-    demo_reports = db.query(Report).filter(Report.title.like(f"{DEMO_PREFIX}%")).all()
-    demo_issues = db.query(CivicIssue).filter(CivicIssue.title.like(f"{DEMO_PREFIX}%")).all()
-    return {
-        "reports_total": db.query(Report).count(),
-        "issues_total": db.query(CivicIssue).count(),
-        "marked_demo_reports": len(demo_reports),
-        "marked_demo_issues": len(demo_issues),
-        "unmarked_reports_preserved": db.query(Report).filter(~Report.title.like(f"{DEMO_PREFIX}%")).count(),
-        "unmarked_issues_preserved": db.query(CivicIssue).filter(~CivicIssue.title.like(f"{DEMO_PREFIX}%")).count(),
-        "demo_categories": dict(Counter(report.category for report in demo_reports)),
-        "demo_statuses": dict(Counter(issue.status for issue in demo_issues)),
-    }
+def _photo_for(category: str, counters: Counter) -> Optional[Path]:
+    pool = PHOTO_POOL.get(category)
+    if not pool:
+        return None
+    files = sorted(ASSET_DIR.glob(f"{pool}_*.jpg"))
+    if not files:
+        return None
+    chosen = files[counters[pool] % len(files)]
+    counters[pool] += 1
+    return chosen
 
 
-def _make_demo_users(db: Session) -> list[User]:
-    users = []
-    for index in range(1, 7):
-        email = f"demo.citizen{index}@synthetic.civic.org"
-        user = db.query(User).filter(User.email == email).one_or_none()
-        if user is None:
-            # Preserve and reuse the explicitly marked accounts from the old seed.
-            legacy_email = f"demo.citizen{index}@synthetic.civic.test"
-            user = db.query(User).filter(User.email == legacy_email).one_or_none()
-            if user is not None:
-                user.email = email
-                db.flush()
-        if user is None:
-            user = User(
-                full_name=f"Synthetic Demo Citizen {index}",
-                email=email,
-                hashed_password=hash_password(uuid.uuid4().hex + "aA1!"),
-                role=UserRole.CITIZEN,
-                is_active=True,
-            )
-            db.add(user)
-            db.flush()
-        users.append(user)
-    return users
-
-
-def _status_events(final_status: str) -> list[tuple[str, str, int]]:
-    last_index = next(i for i, (issue_status, _, _) in enumerate(HISTORY) if issue_status == final_status)
-    return HISTORY[: last_index + 1]
-
-
-def replace_demo_dataset(db: Session) -> dict:
-    """Replace only title-marked demo rows; preserve all unmarked reports/issues/users."""
-    old_reports = db.query(Report).filter(Report.title.like(f"{DEMO_PREFIX}%")).all()
-    old_issues = db.query(CivicIssue).filter(CivicIssue.title.like(f"{DEMO_PREFIX}%")).all()
-    old_file_names = {media.file_name for report in old_reports for media in report.media}
-    old_file_names.update(
-        (issue.resolution_evidence_url or "").rsplit("/", 1)[-1]
-        for issue in old_issues if issue.resolution_evidence_url
-    )
-
-    old_report_ids = {report.id for report in old_reports}
-    affected_issue_ids = {report.civic_issue_id for report in old_reports if report.civic_issue_id is not None}
-    # A marked issue linked to any unmarked report is ambiguous: retain that issue.
-    deletable_issue_ids = {
-        issue.id for issue in old_issues
-        if all(report.id in old_report_ids for report in issue.reports)
-    }
-    for report in old_reports:
-        db.delete(report)
-    for issue in old_issues:
-        if issue.id in deletable_issue_ids:
-            db.delete(issue)
-
-    for issue_id in affected_issue_ids - deletable_issue_ids:
-        affected_issue = db.get(CivicIssue, issue_id)
-        if affected_issue is not None:
-            affected_issue.report_count = db.query(Report.id).filter(Report.civic_issue_id == issue_id).count()
-
-    users = _make_demo_users(db)
-    cases = build_cases()
+def _store_bytes(data: bytes, key: str) -> tuple[str, str]:
     upload_dir = Path(settings.upload_dir).resolve()
     upload_dir.mkdir(parents=True, exist_ok=True)
-    new_file_names: set[str] = set()
-    for case in cases:
-        file_name = f"{DEMO_PHOTO_PREFIX}{uuid.uuid4().hex}.jpg"
-        image_bytes = render_demo_image(case)
-        new_file_names.add(file_name)
-        NEW_FILES_ON_DISK.add(file_name)
-        (upload_dir / file_name).write_bytes(image_bytes)
+    name = f"{FILE_PREFIX}{key.lower()}-{hashlib.sha1(data).hexdigest()[:10]}.jpg"
+    (upload_dir / name).write_bytes(data)
+    return name, f"/uploads/{name}"
 
-        is_resolved = case.status in {CivicIssueStatus.RESOLVED.value, CivicIssueStatus.CLOSED.value}
-        resolution_file_name = None
-        if is_resolved and case.index % 2 == 0:
-            resolution_file_name = f"{DEMO_PHOTO_PREFIX}{uuid.uuid4().hex}-concept.jpg"
-            resolution_bytes = render_demo_image(case, resolution=True)
-            new_file_names.add(resolution_file_name)
-            NEW_FILES_ON_DISK.add(resolution_file_name)
-            (upload_dir / resolution_file_name).write_bytes(resolution_bytes)
 
-        created_at = datetime.now(timezone.utc).replace(tzinfo=None) - timedelta(days=case.age_days)
-        reporter = users[case.index % len(users)]
-        ward = WardService.assign_ward(case.latitude, case.longitude)
-        issue = CivicIssue(
-            title=case.title,
-            description=case.description,
-            category=case.category,
-            status=case.status,
-            severity=case.severity,
-            latitude=case.latitude,
-            longitude=case.longitude,
-            locality=case.locality,
-            city="Pune",
-            district="Pune",
-            state="Maharashtra",
-            ward=ward,
-            report_count=1,
-            resolution_notes=(
-                "Synthetic conceptual after-view for demonstration only; it does not document real municipal work."
-                if resolution_file_name else None
-            ),
-            resolution_evidence_url=f"/uploads/{resolution_file_name}" if resolution_file_name else None,
-            assigned_department_id=DEPARTMENTS[case.category] if case.status != CivicIssueStatus.PENDING.value else None,
-            created_at=created_at,
-            updated_at=created_at,
-        )
-        db.add(issue)
+def _illustration(issue: I, index: int, *, resolution: bool) -> bytes:
+    case = SimpleNamespace(category=issue.category, index=index, locality=issue.locality,
+                           title=f"] {issue.reports[0].title}")
+    return render_demo_image(case, resolution=resolution)
+
+
+def _demo_rows(db: Session):
+    reports = db.query(Report).filter(
+        (Report.is_demo_data.is_(True)) | (Report.title.like("[SYNTHETIC DEMO%"))
+    ).all()
+    issues = db.query(CivicIssue).filter(
+        (CivicIssue.is_demo_data.is_(True)) | (CivicIssue.title.like("[SYNTHETIC DEMO%"))
+    ).all()
+    return reports, issues
+
+
+def audit(db: Session) -> dict:
+    reports, issues = _demo_rows(db)
+    return {
+        "database": db.execute(text("select current_database()")).scalar_one(),
+        "reports_total": db.query(Report).count(),
+        "issues_total": db.query(CivicIssue).count(),
+        "demo_reports": len(reports),
+        "demo_issues": len(issues),
+        "non_demo_reports_preserved": db.query(Report).count() - len(reports),
+        "non_demo_issues_preserved": db.query(CivicIssue).count() - len(issues),
+        "demo_issue_status": dict(Counter(issue.status for issue in issues)),
+        "planned_reports": sum(len(i.reports) for i in ISSUES),
+        "planned_issues": len(ISSUES),
+    }
+
+
+def _ensure_users(db: Session, password: str) -> tuple[list[User], dict[str, User]]:
+    hashed = hash_password(password)
+
+    def upsert(local: str, name: str, role: UserRole) -> User:
+        email = f"{local}@{DEMO_DOMAIN}"
+        user = db.query(User).filter(User.email == email).one_or_none()
+        if user is None:
+            user = User(email=email, full_name=name, role=role, hashed_password=hashed, is_active=True)
+            db.add(user)
+        else:
+            user.full_name, user.role, user.hashed_password, user.is_active = name, role, hashed, True
         db.flush()
-        report = Report(
-            civic_issue_id=issue.id,
-            title=case.title,
-            description=case.description,
-            category=case.category,
-            status=REPORT_STATUS_FOR_ISSUE[case.status],
-            severity=case.severity,
-            latitude=case.latitude,
-            longitude=case.longitude,
-            address=f"Near {case.landmark}, {case.locality}",
-            locality=case.locality,
-            city="Pune",
-            district="Pune",
-            state="Maharashtra",
-            ward=ward,
-            reporter_id=reporter.id,
-            assigned_department_id=issue.assigned_department_id,
-            location_validation_status="MISSING_METADATA",
-            created_at=created_at,
-            updated_at=created_at,
-        )
-        db.add(report)
+        return user
+
+    citizens = [upsert(local, name, UserRole.CITIZEN) for local, name in CITIZENS]
+    staff = {local: upsert(local, name, role) for local, name, role in STAFF}
+    return citizens, staff
+
+
+def _delete_demo_rows(db: Session) -> int:
+    reports, issues = _demo_rows(db)
+    files = {m.file_name for r in reports for m in r.media}
+    files |= {(i.resolution_evidence_url or "").rsplit("/", 1)[-1] for i in issues if i.resolution_evidence_url}
+    demo_report_ids = {r.id for r in reports}
+    for report in reports:
+        db.delete(report)
+    db.flush()
+    for issue in issues:
+        # Never delete an issue that still has a non-demo report attached.
+        remaining = db.query(Report).filter(Report.civic_issue_id == issue.id).count()
+        if remaining == 0:
+            db.delete(issue)
+    db.flush()
+    upload_dir = Path(settings.upload_dir).resolve()
+    removed = 0
+    for name in files:
+        if name and (name.startswith(FILE_PREFIX) or name.startswith("synthetic-demo-")):
+            path = (upload_dir / name).resolve()
+            if str(path).startswith(str(upload_dir)) and path.is_file():
+                path.unlink()
+                removed += 1
+    return len(demo_report_ids)
+
+
+def apply(db: Session, *, run_ai: bool, password: str) -> dict:
+    deleted = _delete_demo_rows(db)
+    citizens, staff = _ensure_users(db, password)
+    officer = staff["officer"]
+    now = datetime.now(timezone.utc).replace(microsecond=0)
+    counters: Counter = Counter()
+
+    if run_ai:
+        from app.services.ai_service import AIService
+    # Build a chronological event stream across all issues so the real matcher
+    # sees exactly the issues that would have been active at each submission.
+    events = []
+    for order, issue in enumerate(ISSUES):
+        created = now - timedelta(days=issue.days_ago)
+        anchor = issue_anchor(issue)
+        times = []
+        for index, report in enumerate(issue.reports):
+            at = created + timedelta(hours=report.hours_after)
+            times.append(at)
+            events.append((at, 0, order, index, "report"))
+        for status, at in status_events(issue, created, max(times), now):
+            events.append((at, 1, order, status, "status"))
+    events.sort(key=lambda event: (event[0], event[1], event[2]))
+
+    issue_of_key: dict[str, CivicIssue] = {}
+    report_rows: dict[tuple[int, int], Report] = {}
+    first_photo: dict[str, bytes] = {}
+    linkage = []
+
+    for at, _kind_order, order, payload, kind in events:
+        spec = ISSUES[order]
+        if kind == "report":
+            index = payload
+            rspec = spec.reports[index]
+            anchor = issue_anchor(spec)
+            lat, lon = offset(anchor[0], anchor[1], rspec.dn, rspec.de)
+            reporter = citizens[rspec.citizen]
+            photo_path = None if rspec.same_photo_as_first else _photo_for(spec.category, counters)
+            if rspec.same_photo_as_first and spec.key in first_photo:
+                image_bytes = first_photo[spec.key]
+                provenance = "forwarded copy of the first report's photo"
+            elif photo_path is not None:
+                image_bytes = photo_path.read_bytes()
+                provenance = photo_path.name
+            else:
+                image_bytes = _illustration(spec, order * 10 + index, resolution=False)
+                provenance = "generated illustration"
+            first_photo.setdefault(spec.key, image_bytes)
+
+            ai_category = ai_confidence = None
+            if run_ai:
+                result = AIService.analyze_report(text=f"{rspec.title}. {rspec.description}", image_source=image_bytes)
+                ai_category, ai_confidence = result.get("suggested_category"), result.get("suggested_confidence")
+
+            report = Report(
+                is_demo_data=True,
+                title=rspec.title,
+                description=rspec.description,
+                category=spec.category,
+                status=ReportStatus.SUBMITTED.value,
+                severity=rspec.severity or spec.severity,
+                latitude=lat,
+                longitude=lon,
+                location_accuracy=12.0,
+                address=f"Near {spec.landmark}, {spec.locality}, Pune",
+                locality=spec.locality,
+                city="Pune",
+                district="Pune",
+                state="Maharashtra",
+                reporter_id=reporter.id,
+                ai_category=ai_category,
+                ai_confidence=ai_confidence,
+                location_validation_status="MISSING_METADATA",
+                created_at=at,
+                updated_at=at,
+            )
+            db.add(report)
+            db.flush()
+            name, url = _store_bytes(image_bytes, f"{spec.key}-r{index + 1}")
+            db.add(ReportMedia(report_id=report.id, file_url=url, file_name=name, file_type="image/jpeg",
+                               file_size=len(image_bytes), created_at=at))
+            db.add(ReportStatusLog(report_id=report.id, changed_by_id=reporter.id, previous_status="NONE",
+                                   new_status=ReportStatus.SUBMITTED.value,
+                                   comment="Issue report submitted by citizen.", created_at=at))
+            db.flush()
+            db.refresh(report)
+
+            evaluation = CivicIssueService.evaluate_duplicates(
+                db, lat, lon, spec.category, rspec.description,
+                image_bytes=image_bytes, is_demo_data=True,
+            )
+            match = evaluation["match"]
+            if match is not None:
+                reasons = "; ".join(evaluation["best"]["reasons"])
+                report.civic_issue_id = match.id
+                match.report_count += 1
+                match.updated_at = at
+                if {"LOW": 1, "MEDIUM": 2, "HIGH": 3, "CRITICAL": 4}[report.severity] > {"LOW": 1, "MEDIUM": 2, "HIGH": 3, "CRITICAL": 4}[match.severity]:
+                    match.severity = report.severity
+                db.add(CivicIssueStatusLog(
+                    civic_issue_id=match.id, changed_by_id=reporter.id, previous_status=match.status,
+                    new_status=match.status, created_at=at,
+                    comment=(f"New citizen submission (Report #{report.id}) linked as duplicate/related issue. "
+                             f"Evidence: {reasons}; {evaluation['best']['distance_m']:.0f} m from the issue."),
+                ))
+                # Linked reports inherit the issue's current workflow state.
+                if match.status != "PENDING":
+                    db.add(ReportStatusLog(report_id=report.id, changed_by_id=officer.id,
+                                           previous_status=ReportStatus.SUBMITTED.value,
+                                           new_status=REPORT_STATUS[match.status], created_at=at + timedelta(minutes=5),
+                                           comment="Linked to an issue already being handled by the municipality."))
+                    report.status = REPORT_STATUS[match.status]
+                    report.assigned_department_id = match.assigned_department_id
+                linked_issue = match
+            else:
+                recurrence = CivicIssueService.find_recent_resolved_issue(db, report)
+                note = ""
+                if recurrence:
+                    note = (f" Possible recurrence: issue #{recurrence[0].id} in the same category was "
+                            f"{recurrence[0].status.lower()} {recurrence[1]:.0f} m away; a new issue was opened for review.")
+                linked_issue = CivicIssue(
+                    is_demo_data=True, title=rspec.title, description=rspec.description, category=spec.category,
+                    status="PENDING", severity=report.severity, latitude=lat, longitude=lon,
+                    address=report.address, locality=spec.locality, city="Pune", district="Pune",
+                    state="Maharashtra", report_count=1, ai_category=ai_category, ai_confidence=ai_confidence,
+                    created_at=at, updated_at=at,
+                )
+                db.add(linked_issue)
+                db.flush()
+                report.civic_issue_id = linked_issue.id
+                db.add(CivicIssueStatusLog(
+                    civic_issue_id=linked_issue.id, changed_by_id=reporter.id, previous_status="NONE",
+                    new_status="PENDING", created_at=at,
+                    comment=f"Civic Issue created from initial citizen Report #{report.id}.{note}",
+                ))
+            db.flush()
+            issue_of_key.setdefault(spec.key, linked_issue)
+            report_rows[(order, index)] = report
+            linkage.append({"expected_issue": spec.key, "report_id": report.id, "issue_id": linked_issue.id,
+                            "linked": match is not None, "method": evaluation["method"], "photo": provenance})
+            continue
+
+        # Status transition on the issue created for this spec.
+        issue = issue_of_key[spec.key]
+        new_status, previous = payload, issue.status
+        remark_key = {"ASSIGNED": "assign", "IN_PROGRESS": "progress", "RESOLVED": "resolve", "CLOSED": "close"}[new_status]
+        remark = spec.remarks.get(remark_key) or f"Status updated to {new_status.replace('_', ' ').title()}."
+        department = DEPARTMENTS[spec.category]
+        if new_status == "ASSIGNED":
+            issue.assigned_department_id = department
+            comment = f"Assigned to department {department}. Notes: {remark}"
+        elif new_status == "RESOLVED":
+            evidence = _illustration(spec, order, resolution=True)
+            _name, evidence_url = _store_bytes(evidence, f"{spec.key}-resolution")
+            issue.resolution_notes = remark
+            issue.resolution_evidence_url = evidence_url
+            issue.resolution_timestamp = at
+            issue.resolution_location_status = "NO_LOCATION"
+            issue.resolved_at = at
+            comment = f"Issue resolved. Evidence/Notes: {remark}"
+        elif new_status == "CLOSED":
+            issue.closed_at = at
+            comment = remark
+        else:
+            comment = remark
+        issue.status = new_status
+        issue.updated_at = at
+        db.add(CivicIssueStatusLog(civic_issue_id=issue.id, changed_by_id=officer.id, previous_status=previous,
+                                   new_status=new_status, comment=comment, created_at=at))
+        for report in db.query(Report).filter(Report.civic_issue_id == issue.id).all():
+            if new_status == "ASSIGNED":
+                report.assigned_department_id = department
+            target = REPORT_STATUS[new_status]
+            if report.status != target:
+                db.add(ReportStatusLog(report_id=report.id, changed_by_id=officer.id, previous_status=report.status,
+                                       new_status=target, comment=comment, created_at=at))
+                report.status = target
+                report.updated_at = at
         db.flush()
-        db.add(ReportMedia(
-            report_id=report.id,
-            file_url=f"/uploads/{file_name}",
-            file_name=file_name,
-            file_type="image/jpeg",
-            file_size=len(image_bytes),
-            created_at=created_at,
-        ))
 
-        previous_issue_status = "NONE"
-        previous_report_status = "NONE"
-        last_event_at = created_at
-        for issue_status, report_status, day_offset in _status_events(case.status):
-            event_at = created_at + timedelta(days=day_offset)
-            last_event_at = event_at
-            comment = "Synthetic lifecycle event for research/demo; not an official municipal action."
-            db.add(CivicIssueStatusLog(
-                civic_issue_id=issue.id,
-                changed_by_id=reporter.id,
-                previous_status=previous_issue_status,
-                new_status=issue_status,
-                comment=comment,
-                created_at=event_at,
-            ))
-            db.add(ReportStatusLog(
-                report_id=report.id,
-                changed_by_id=reporter.id,
-                previous_status=previous_report_status,
-                new_status=report_status,
-                comment=comment,
-                created_at=event_at,
-            ))
-            previous_issue_status = issue_status
-            previous_report_status = report_status
-        issue.updated_at = last_event_at
-        report.updated_at = last_event_at
-        if case.status in {CivicIssueStatus.RESOLVED.value, CivicIssueStatus.CLOSED.value}:
-            issue.resolved_at = last_event_at
-            if case.status == CivicIssueStatus.CLOSED.value:
-                issue.closed_at = last_event_at + timedelta(days=1)
-                issue.updated_at = issue.closed_at
+    # A few community interactions (fictional).
+    for (order, index), report in list(report_rows.items())[::4]:
+        commenter = citizens[(index + order + 1) % len(citizens)]
+        db.add(Comment(report_id=report.id, user_id=commenter.id, created_at=report.created_at + timedelta(hours=6),
+                       content="Same problem here, please prioritise this. (demo comment)"))
+        for voter in citizens[:3]:
+            if voter.id != report.reporter_id:
+                db.add(Upvote(report_id=report.id, user_id=voter.id, created_at=report.created_at + timedelta(hours=8)))
+    db.commit()
 
-    try:
-        db.commit()
-    except Exception:
-        db.rollback()
-        for name in new_file_names:
-            (upload_dir / name).unlink(missing_ok=True)
-            NEW_FILES_ON_DISK.discard(name)
-        raise
-    NEW_FILES_ON_DISK.difference_update(new_file_names)
-    # Remove only files formerly referenced by marked demo records and only if
-    # no surviving report/evidence row refers to them.
-    referenced = {name for (name,) in db.query(ReportMedia.file_name).all()}
-    referenced.update(
-        (url or "").rsplit("/", 1)[-1]
-        for (url,) in db.query(CivicIssue.resolution_evidence_url).filter(CivicIssue.resolution_evidence_url.isnot(None)).all()
-    )
-    for name in old_file_names - referenced:
-        target = (upload_dir / name).resolve()
-        if target.parent == upload_dir and target.is_file():
-            target.unlink(missing_ok=True)
-    return {"created": len(cases), "files": new_file_names, "cases": cases}
+    # Verify the matcher grouped reports exactly as the scenario expects.
+    by_expected = defaultdict(set)
+    for row in linkage:
+        by_expected[row["expected_issue"]].add(row["issue_id"])
+    mismatches = [key for key, ids in by_expected.items() if len(ids) != 1]
+    issue_ids = [next(iter(ids)) for ids in by_expected.values() if len(ids) == 1]
+    if len(set(issue_ids)) != len(issue_ids):
+        mismatches.append("two scenario issues were merged into one civic issue")
+    return {"deleted_demo_reports": deleted, "reports": len(linkage), "issues": len(set(r["issue_id"] for r in linkage)),
+            "linked_duplicates": sum(1 for r in linkage if r["linked"]), "grouping_mismatches": mismatches,
+            "method": Counter(r["method"] for r in linkage), "linkage": linkage}
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--apply", action="store_true", help="replace only explicitly marked synthetic demo records")
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--apply", action="store_true", help="replace demo rows (otherwise audit only)")
+    parser.add_argument("--run-ai", action="store_true", help="store real model output on demo reports")
+    parser.add_argument("--report", type=Path, help="write the linkage verification JSON here")
     args = parser.parse_args()
-    database_name = make_url(settings.database_url).database
-    if database_name != "civic_db_test":
-        raise SystemExit("Refusing to connect: this script is restricted to civic_db_test")
 
-    db = SessionLocal()
-    try:
-        audit = audit_database(db)
-        print("Read-only audit of civic_db_test:")
-        for key, value in audit.items():
-            print(f"  {key}: {value}")
+    if settings.app_env.strip().lower() == "production":
+        raise SystemExit("Refusing to run in production.")
+    with SessionLocal() as db:
+        database = db.execute(text("select current_database()")).scalar_one()
+        if database != "civic_db_test":
+            raise SystemExit(f"Refusing to run against {database!r}; only civic_db_test is allowed.")
+        print("Audit before:", json.dumps(audit(db), indent=1))
         if not args.apply:
-            print("No records changed. Re-run with --apply to replace only title-marked synthetic demo records.")
+            print("Read-only audit complete. Re-run with --apply to replace demo rows.")
             return
-        result = replace_demo_dataset(db)
-        print(f"Replaced marked demo data with {result['created']} synthetic complaints.")
-        print(f"Category distribution: {dict(Counter(case.category for case in result['cases']))}")
-        print(f"Status distribution: {dict(Counter(case.status for case in result['cases']))}")
-        print(f"Synthetic issue illustrations stored: {len(result['files'])}")
-    except Exception:
-        db.rollback()
-        failed_upload_dir = Path(settings.upload_dir).resolve()
-        for name in NEW_FILES_ON_DISK:
-            (failed_upload_dir / name).unlink(missing_ok=True)
-        raise
-    finally:
-        db.close()
+        password = os.environ.get("DEMO_ACCOUNT_PASSWORD", DEFAULT_PASSWORD)
+        result = apply(db, run_ai=args.run_ai, password=password)
+        summary = {k: v for k, v in result.items() if k != "linkage"}
+        print("Seed result:", json.dumps(summary, indent=1, default=str))
+        if args.report:
+            args.report.write_text(json.dumps(result, indent=1, default=str))
+        print("Audit after:", json.dumps(audit(db), indent=1))
+        print(f"Demo accounts: {', '.join(f'{c}@{DEMO_DOMAIN}' for c, _ in CITIZENS[:1] + [(s[0], '') for s in STAFF])}"
+              " (password from DEMO_ACCOUNT_PASSWORD or the documented development default)")
+        if result["grouping_mismatches"]:
+            print("WARNING: matcher grouping differs from scenario:", result["grouping_mismatches"])
 
 
 if __name__ == "__main__":
