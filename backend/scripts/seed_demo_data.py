@@ -61,7 +61,6 @@ from scripts.legacy_demo_illustrations import render_demo_image  # noqa: E402
 ASSET_DIR = Path(__file__).resolve().parents[1] / "demo_assets" / "photos"
 FILE_PREFIX = "demo-"
 DEMO_DOMAIN = settings.demo_account_email_domain
-DEFAULT_PASSWORD = "CivicDemo@2026"  # development-only; override with DEMO_ACCOUNT_PASSWORD
 
 # Approximate public locality centres in Pune (OpenStreetMap). Points are offset
 # a few metres from these so markers do not overlap; they are not addresses.
@@ -708,7 +707,9 @@ def main() -> None:
         if not args.apply:
             print("Read-only audit complete. Re-run with --apply to replace demo rows.")
             return
-        password = os.environ.get("DEMO_ACCOUNT_PASSWORD", DEFAULT_PASSWORD)
+        password = os.environ.get("DEMO_ACCOUNT_PASSWORD")
+        if not password:
+            raise SystemExit("Set DEMO_ACCOUNT_PASSWORD in the local environment before applying demo data.")
         result = apply(db, run_ai=args.run_ai, password=password)
         summary = {k: v for k, v in result.items() if k != "linkage"}
         print("Seed result:", json.dumps(summary, indent=1, default=str))
@@ -716,7 +717,7 @@ def main() -> None:
             args.report.write_text(json.dumps(result, indent=1, default=str))
         print("Audit after:", json.dumps(audit(db), indent=1))
         print(f"Demo accounts: {', '.join(f'{c}@{DEMO_DOMAIN}' for c, _ in CITIZENS[:1] + [(s[0], '') for s in STAFF])}"
-              " (password from DEMO_ACCOUNT_PASSWORD or the documented development default)")
+              " (password supplied through DEMO_ACCOUNT_PASSWORD)")
         if result["grouping_mismatches"]:
             print("WARNING: matcher grouping differs from scenario:", result["grouping_mismatches"])
 

@@ -22,7 +22,7 @@ from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[1]
 PHOTOS = ROOT / "demo_assets" / "photos"
-PASSWORD = os.environ.get("DEMO_ACCOUNT_PASSWORD", "CivicDemo@2026")
+PASSWORD = os.environ.get("DEMO_ACCOUNT_PASSWORD")
 DOMAIN = "demo.example.com"
 results: list[tuple[str, bool, str]] = []
 
@@ -46,6 +46,8 @@ def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--base", default="http://127.0.0.1:8000")
     args = parser.parse_args()
+    if not PASSWORD:
+        parser.error("Set DEMO_ACCOUNT_PASSWORD in the local environment before running the demo E2E check.")
     api = httpx.Client(base_url=args.base + "/api/v1", timeout=180)
 
     def login(local: str, password: str = PASSWORD):

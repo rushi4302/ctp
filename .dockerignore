@@ -7,3 +7,7 @@
 !backend/app/**
 !backend/migrations/
 !backend/migrations/**
+!ai/
+!ai/model/
+!ai/model/civic_model.tflite
+!ai/model/labels.txt

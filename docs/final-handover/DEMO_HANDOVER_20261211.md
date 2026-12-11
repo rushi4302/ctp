@@ -45,13 +45,13 @@ Optional AI packages (`backend/requirements-ai-optional.txt`: ultralytics 8.3.0,
 
 ## 2. Demo accounts (fictional, local only)
 
-| Role | E-mail | Password |
-|---|---|---|
-| Citizen | `citizen@demo.example.com` (also `citizen2` … `citizen8`) | `CivicDemo@2026` |
-| Municipal officer | `officer@demo.example.com` | `CivicDemo@2026` |
-| Administrator | `admin@demo.example.com` | `CivicDemo@2026` |
+| Role | E-mail |
+|---|---|
+| Citizen | `citizen@demo.example.com` (also `citizen2` … `citizen8`) |
+| Municipal officer | `officer@demo.example.com` |
+| Administrator | `admin@demo.example.com` |
 
-These are development defaults for a local demo only. Change or remove them before any real deployment. Any account at `@demo.example.com` creates records flagged as demo data.
+These accounts are for a local demo only. The seed and E2E scripts require `DEMO_ACCOUNT_PASSWORD` to be supplied through the local environment; no password is stored in the repository. Any account at `@demo.example.com` creates records flagged as demo data.
 
 ## 3. Suggested examiner demo (about 10 minutes)
 

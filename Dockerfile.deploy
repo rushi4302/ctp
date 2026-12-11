@@ -5,6 +5,10 @@ RUN pip install --no-cache-dir -r requirements.txt
 COPY backend/app ./app
 COPY backend/migrations ./migrations
 COPY backend/alembic.ini ./alembic.ini
+# Bundle the small, versioned TFLite asset in the immutable image so it is
+# available after Render restarts/redeploys without a persistent disk.
+COPY ai/model/civic_model.tflite /app/ai/model/civic_model.tflite
+COPY ai/model/labels.txt /app/ai/model/labels.txt
 EXPOSE 8000
 # Render supplies DATABASE_URL only after the new production database is
 # provisioned. Run the reviewed Alembic chain against that configured database
