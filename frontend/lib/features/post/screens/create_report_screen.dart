@@ -1,4 +1,5 @@
 import 'dart:typed_data';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
@@ -176,6 +177,7 @@ class _CreateReportScreenState extends ConsumerState<CreateReportScreen> {
   /// Map picker: click/tap to drop the pin on the issue location.
   Future<void> _pickOnMap() async {
     final current = _civicLocation;
+    var locationConfirmedByCitizen = current != null;
     LatLng selected = current != null
         ? LatLng(current.latitude, current.longitude)
         : const LatLng(18.5808, 73.9787); // Wagholi, Pune (default view)
@@ -191,14 +193,17 @@ class _CreateReportScreenState extends ConsumerState<CreateReportScreen> {
                 const ListTile(
                   leading: Icon(Icons.place_outlined, color: AppColors.primary),
                   title: Text('Pick the issue location'),
-                  subtitle: Text('Click on the map to move the pin. Map data © OpenStreetMap contributors.'),
+                  subtitle: Text('Tap the map to choose the issue location. Map data © OpenStreetMap contributors.'),
                 ),
                 Expanded(
                   child: FlutterMap(
                     options: MapOptions(
                       initialCenter: selected,
                       initialZoom: 16,
-                      onTap: (_, point) => setDialogState(() => selected = point),
+                      onTap: (_, point) => setDialogState(() {
+                        selected = point;
+                        locationConfirmedByCitizen = true;
+                      }),
                     ),
                     children: [
                       TileLayer(
@@ -223,14 +228,18 @@ class _CreateReportScreenState extends ConsumerState<CreateReportScreen> {
                     children: [
                       Expanded(
                         child: Text(
-                          '${selected.latitude.toStringAsFixed(6)}, ${selected.longitude.toStringAsFixed(6)}',
+                          locationConfirmedByCitizen
+                              ? '${selected.latitude.toStringAsFixed(6)}, ${selected.longitude.toStringAsFixed(6)}'
+                              : 'Tap the map to choose a location',
                           style: const TextStyle(fontFamily: 'monospace'),
                         ),
                       ),
                       TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Cancel')),
                       const SizedBox(width: 8),
                       FilledButton.icon(
-                        onPressed: () => Navigator.pop(dialogContext, selected),
+                        onPressed: locationConfirmedByCitizen
+                            ? () => Navigator.pop(dialogContext, selected)
+                            : null,
                         icon: const Icon(Icons.check),
                         label: const Text('Use this location'),
                       ),
@@ -291,6 +300,34 @@ class _CreateReportScreenState extends ConsumerState<CreateReportScreen> {
     }
   }
 
+  Future<void> _useCurrentLocation() async {
+    if (_isResolvingLocation) return;
+    setState(() {
+      _isResolvingLocation = true;
+      _locationError = null;
+    });
+    try {
+      final location = await _locationService.getCurrentLocation();
+      if (!mounted) return;
+      setState(() {
+        _civicLocation = location;
+        _locationSource = 'device';
+        _locationError = null;
+      });
+    } on LocationException catch (error) {
+      if (!mounted) return;
+      setState(() => _locationError = error.message);
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _locationError =
+            'Could not get the current location. Check location permission or choose the location manually on the map.';
+      });
+    } finally {
+      if (mounted) setState(() => _isResolvingLocation = false);
+    }
+  }
+
   Future<void> _pickFromGallery() async {
     try {
       final image = await ImagePicker().pickImage(
@@ -306,13 +343,23 @@ class _CreateReportScreenState extends ConsumerState<CreateReportScreen> {
       } catch (_) {
         capturedAt = DateTime.now();
       }
-      CivicLocationData? location;
+      // Preserve a pin the citizen already chose. On web, acquire GPS from the
+      // explicit button so the browser permission prompt follows a user gesture.
+      final manuallySelectedLocation =
+          _locationSource == 'manual' ? _civicLocation : null;
+      CivicLocationData? location = manuallySelectedLocation;
       String? locationError;
-      try {
-        location = await _locationService.getCurrentLocation();
-      } catch (_) {
+      if (manuallySelectedLocation == null && !kIsWeb) {
+        try {
+          location = await _locationService.getCurrentLocation();
+        } catch (error) {
+          locationError = error is LocationException
+              ? error.message
+              : 'Location unavailable. Set the issue coordinates before submitting.';
+        }
+      } else if (location == null) {
         locationError =
-            'Location unavailable. Set the issue coordinates before submitting.';
+            'Use your current location or choose a location on the map before submitting.';
       }
       if (!mounted) return;
       setState(() {
@@ -320,7 +367,9 @@ class _CreateReportScreenState extends ConsumerState<CreateReportScreen> {
         _capturedImageBytes = bytes;
         _captureTimestamp = capturedAt;
         _civicLocation = location;
-        _locationSource = 'device';
+        if (location != null && manuallySelectedLocation == null) {
+          _locationSource = 'device';
+        }
         _photoFromCamera = false;
         _locationError = locationError;
         _isSelectingPhoto = false;
@@ -535,6 +584,20 @@ class _CreateReportScreenState extends ConsumerState<CreateReportScreen> {
                   alignment: WrapAlignment.end,
                   spacing: 8,
                   children: [
+                  FilledButton.icon(
+                    key: const ValueKey('use-current-location'),
+                    onPressed: _isResolvingLocation ? null : _useCurrentLocation,
+                    icon: _isResolvingLocation
+                        ? const SizedBox(
+                            width: 16,
+                            height: 16,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : const Icon(Icons.my_location),
+                    label: Text(_isResolvingLocation
+                        ? 'Getting current location…'
+                        : 'Use my current location'),
+                  ),
                   FilledButton.tonalIcon(
                     onPressed: _isResolvingLocation ? null : _pickOnMap,
                     icon: const Icon(Icons.map_outlined),

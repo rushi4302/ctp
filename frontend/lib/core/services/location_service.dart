@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:dio/dio.dart';
 import 'package:geocoding/geocoding.dart';
 import 'package:geolocator/geolocator.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 
 /// Structured container holding civic GPS and reverse-geocoded location metadata.
 class CivicLocationData {
@@ -144,12 +145,12 @@ class LocationServiceDisabledException extends LocationException {
 
 class LocationPermissionDeniedException extends LocationException {
   const LocationPermissionDeniedException()
-      : super('Location permission was denied. Permission is required to tag civic reports.');
+      : super('Location permission was denied. Allow location in this site or app\'s settings, or choose the location manually on the map.');
 }
 
 class LocationPermissionPermanentlyDeniedException extends LocationException {
   const LocationPermissionPermanentlyDeniedException()
-      : super('Location permission is permanently denied. Please enable location permissions in app settings.');
+      : super('Location permission is blocked. Allow it in this site or app\'s settings, or choose the location manually on the map.');
 }
 
 /// Service abstraction for GPS acquisition and reverse geocoding.
@@ -186,40 +187,64 @@ class LocationService {
 
   /// Acquires high-accuracy GPS coordinates and optionally reverse geocodes them.
   Future<CivicLocationData> getCurrentLocation({bool doReverseGeocode = true}) async {
+    if (kIsWeb &&
+        Uri.base.scheme != 'https' &&
+        !{'localhost', '127.0.0.1'}.contains(Uri.base.host)) {
+      throw const LocationException(
+        'Browser location requires a secure HTTPS page. You can still choose the location manually on the map.',
+      );
+    }
+
     // 1. Verify service enabled
     final serviceEnabled = await isLocationServiceEnabled();
     if (!serviceEnabled) {
       throw const LocationServiceDisabledException();
     }
 
-    // 2. Verify / Request permissions
-    var permission = await checkPermission();
-    if (permission == LocationPermission.denied) {
-      permission = await requestPermission();
+    // On web, getCurrentPosition is the browser permission request. Calling
+    // Geolocator.requestPermission first performs and discards a second position
+    // request, which can stall or fail independently. Native platforms retain
+    // the explicit permission checks.
+    if (!kIsWeb) {
+      var permission = await checkPermission();
+      if (permission == LocationPermission.denied) {
+        permission = await requestPermission();
+      }
+
+      if (permission == LocationPermission.denied) {
+        throw const LocationPermissionDeniedException();
+      }
+
+      if (permission == LocationPermission.deniedForever) {
+        throw const LocationPermissionPermanentlyDeniedException();
+      }
     }
 
-    if (permission == LocationPermission.denied) {
-      throw const LocationPermissionDeniedException();
-    }
-
-    if (permission == LocationPermission.deniedForever) {
-      throw const LocationPermissionPermanentlyDeniedException();
-    }
-
-    // 3. Acquire GPS position
-    Position? pos;
+    // 3. Acquire a fresh GPS/browser position. Geolocator's web implementation
+    // does not support getLastKnownPosition, and stale coordinates should not be
+    // silently substituted for a failed fresh fix.
+    late final Position pos;
     try {
-      pos = await Geolocator.getCurrentPosition(
+      final request = Geolocator.getCurrentPosition(
         desiredAccuracy: LocationAccuracy.high,
-        timeLimit: const Duration(seconds: 15),
+        timeLimit: kIsWeb ? null : const Duration(seconds: 20),
       );
-    } catch (_) {
-      // Fallback to last known position if current request timed out
-      pos = await Geolocator.getLastKnownPosition();
-    }
-
-    if (pos == null) {
-      throw const LocationException('Unable to acquire GPS fix. Please ensure you are outdoors or near a window.');
+      pos = await request.timeout(const Duration(seconds: 20));
+    } catch (error) {
+      final message = error.toString().toLowerCase();
+      if (error is PermissionDeniedException ||
+          message.contains('permission') ||
+          message.contains('denied')) {
+        throw const LocationPermissionDeniedException();
+      }
+      if (error is TimeoutException || message.contains('timeout')) {
+        throw const LocationException(
+          'A current location fix was not available in time. Retry, or choose the location manually on the map.',
+        );
+      }
+      throw const LocationException(
+        'Could not get the current location. Check device location services and browser permissions, or choose the location manually on the map.',
+      );
     }
 
     final baseData = CivicLocationData(

@@ -84,3 +84,30 @@ async def test_production_upload_refuses_ephemeral_local_storage(sample_image_by
     with pytest.raises(HTTPException) as exc_info:
         await StorageService.save_upload(upload)
     assert exc_info.value.status_code == status.HTTP_503_SERVICE_UNAVAILABLE
+
+
+@pytest.mark.asyncio
+async def test_cloudinary_upload_failure_logs_no_provider_message_or_secret(
+    sample_image_bytes, monkeypatch, caplog
+):
+    marker = "test-only-cloudinary-secret-marker"
+    monkeypatch.setattr(settings, "app_env", "production")
+    monkeypatch.setattr(settings, "cloudinary_cloud_name", "test-cloud")
+    monkeypatch.setattr(settings, "cloudinary_api_key", "test-key")
+    monkeypatch.setattr(settings, "cloudinary_api_secret", marker)
+
+    def fail_upload(*_args, **_kwargs):
+        raise RuntimeError(marker)
+
+    monkeypatch.setattr("app.services.storage_service._upload_to_cloudinary", fail_upload)
+    upload = UploadFile(
+        filename="test_photo.jpg",
+        file=io.BytesIO(sample_image_bytes),
+        headers={"content-type": "image/jpeg"},
+    )
+    with pytest.raises(HTTPException) as exc_info:
+        await StorageService.save_upload(upload)
+
+    assert exc_info.value.status_code == status.HTTP_503_SERVICE_UNAVAILABLE
+    assert marker not in caplog.text
+    assert "error_type=RuntimeError" in caplog.text

@@ -1015,6 +1015,30 @@ class CivicIssueService:
             )
         return "Public metrics exclude records marked as synthetic demonstrations. " + base
 
+    @staticmethod
+    def _recurring_issue_ids(db: Session, issue_ids: List[int]) -> set[int]:
+        """Return new issues explicitly linked to a recently resolved issue.
+
+        Recurrence is recorded when a new civic issue is opened after a nearby,
+        same-category issue was resolved or closed. Multiple citizen reports
+        linked to one active issue are duplicate/related reports, not recurrence.
+        """
+        if not issue_ids:
+            return set()
+        rows = (
+            db.query(CivicIssueStatusLog.civic_issue_id, CivicIssueStatusLog.comment)
+            .filter(
+                CivicIssueStatusLog.civic_issue_id.in_(issue_ids),
+                CivicIssueStatusLog.previous_status == "NONE",
+            )
+            .all()
+        )
+        return {
+            issue_id
+            for issue_id, comment in rows
+            if "possible recurrence" in (comment or "").casefold()
+        }
+
     @classmethod
     def _extended_issue_metrics(cls, db: Session, issues: List[CivicIssue]) -> Dict[str, Any]:
         """Response time, department performance, ageing, recurrence and hotspots."""
@@ -1033,7 +1057,7 @@ class CivicIssueService:
 
         issue_ids = [issue.id for issue in issues]
         first_action: Dict[int, datetime] = {}
-        recurrence_ids = set()
+        recurrence_ids = cls._recurring_issue_ids(db, issue_ids)
         if issue_ids:
             logs = (
                 db.query(CivicIssueStatusLog)
@@ -1048,8 +1072,6 @@ class CivicIssueService:
                     and log.civic_issue_id not in first_action
                 ):
                     first_action[log.civic_issue_id] = naive(log.created_at)
-                if log.previous_status == "NONE" and "Possible recurrence" in (log.comment or ""):
-                    recurrence_ids.add(log.civic_issue_id)
 
         response_hours = []
         for issue in issues:
@@ -1247,7 +1269,7 @@ class CivicIssueService:
             + (Recurrence Health * 0.10)
         Component normalization: unresolved critical issues cost 25/total points,
         unresolved high issues cost 10/total points, stale pending issues are
-        measured as a share of all active issues, and repeat submissions are
+        measured as a share of all active issues, and recorded recurrence is
         measured as a share of issues. Fewer than five active issues returns
         INSUFFICIENT_DATA instead of a numeric score.
         """
@@ -1320,9 +1342,13 @@ class CivicIssueService:
         pending_age_health = round(max(0.0, min(100.0, 100.0 - pending_age_penalty)), 1)
 
         # 5. Recurrence Health (0 - 100): 10%
-        # Measures clustered duplicate report handling
-        multi_reports = issue_query.filter(CivicIssue.report_count > 1).count()
-        recurrence_ratio = multi_reports / total_issues
+        # A new issue linked to a recently resolved/closed issue counts as
+        # recurrence. Multiple reports attached to one active issue remain a
+        # separate duplicate-report metric and do not reduce this component.
+        scoped_issue_ids = [row[0] for row in issue_query.with_entities(CivicIssue.id).all()]
+        recurring_issue_ids = cls._recurring_issue_ids(db, scoped_issue_ids)
+        recurring_issue_count = len(recurring_issue_ids)
+        recurrence_ratio = recurring_issue_count / total_issues
         recurrence_health = round(max(50.0, min(100.0, 100.0 - (recurrence_ratio * 30.0))), 1)
 
         # Weighted calculation
@@ -1374,7 +1400,8 @@ class CivicIssueService:
                 "recurrence_health": {
                     "score": recurrence_health,
                     "weight": 0.10,
-                "description": f"{multi_reports}/{total_issues} issues have multiple linked citizen submissions.",
+                    "description": f"{recurring_issue_count}/{total_issues} issues have a recorded recurrence after a recent resolution or closure.",
+                    "recurring_issues_count": recurring_issue_count,
                 },
             },
             "data_notice": cls.public_data_notice(

@@ -105,6 +105,7 @@ class HealthScoreComponent(BaseModel):
     score: float
     weight: float
     description: str
+    recurring_issues_count: Optional[int] = None
 
 
 class CivicHealthScoreResponse(BaseModel):

@@ -1,7 +1,7 @@
 from datetime import datetime, timezone
 
 from app.core.constants import CivicIssueStatus, ReportSeverity
-from app.models.report import CivicIssue
+from app.models.report import CivicIssue, CivicIssueStatusLog
 from app.schemas.civic_issue import CivicIssueResponse
 
 
@@ -71,6 +71,33 @@ def test_transparency_rejects_combined_ward_and_locality_filters(client):
         params={"ward": "Ward A", "locality": "Wagholi"},
     )
     assert response.status_code == 422
+
+
+def test_chi_recurrence_component_uses_recorded_recurrence_not_duplicate_reports(client, db):
+    for _ in range(5):
+        _add_issue(db, status=CivicIssueStatus.PENDING.value)
+    issues = db.query(CivicIssue).order_by(CivicIssue.id.asc()).all()
+    # A cluster of citizen submissions is counted separately from recurrence.
+    issues[0].report_count = 3
+    now = datetime.now(timezone.utc).replace(tzinfo=None)
+    db.add(
+        CivicIssueStatusLog(
+            civic_issue_id=issues[1].id,
+            changed_by_id=None,
+            previous_status="NONE",
+            new_status=CivicIssueStatus.PENDING.value,
+            comment="Possible recurrence: a nearby issue was recently resolved.",
+            created_at=now,
+        )
+    )
+    db.flush()
+
+    response = client.get("/api/v1/transparency/health-score")
+    assert response.status_code == 200
+    component = response.json()["components"]["recurrence_health"]
+    assert component["score"] == 94.0
+    assert component["recurring_issues_count"] == 1
+    assert "1/5 issues have a recorded recurrence" in component["description"]
 
 
 def test_public_transparency_excludes_synthetic_demo_issues_and_keeps_threshold(client, db):

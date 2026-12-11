@@ -3,11 +3,14 @@ import re
 import uuid
 import asyncio
 import base64
+import logging
 from pathlib import Path
 from fastapi import HTTPException, UploadFile, status
 
 from app.core.config import settings
 from app.validators.image_validator import validate_image_content, validate_image_file
+
+logger = logging.getLogger(__name__)
 
 
 def _cloudinary_configured() -> bool:
@@ -115,10 +118,21 @@ class StorageService:
                     "content_bytes": content,
                 }
             except Exception as exc:
+                # Provider exception text may contain request details. Log only
+                # its class and HTTP status, never the credential-bearing
+                # message or the configured API key/secret.
+                provider_status = getattr(exc, "http_status", None)
+                if not isinstance(provider_status, int):
+                    provider_status = getattr(exc, "http_code", None)
+                logger.error(
+                    "Cloudinary upload failed (error_type=%s, http_status=%s)",
+                    type(exc).__name__,
+                    provider_status if isinstance(provider_status, int) else "unknown",
+                )
                 raise HTTPException(
                     status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
                     detail="Remote image storage is unavailable.",
-                ) from exc
+                ) from None
 
         if settings.app_env.strip().lower() == "production":
             raise HTTPException(
